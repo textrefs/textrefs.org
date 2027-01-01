@@ -77,7 +77,7 @@ const tombstone = isTombstone(ref.status);
 		: `Canonical reference ${ref.locator} in ${workLabel}, ${systemLabel}.`}
 	jsonHref={jsonHref}
 	noindex={draft}
-	note={false}
+	note={!draft && !tombstone}
 >
 	<h1>{pageTitle}</h1>
 	<p class="reg-sub">
