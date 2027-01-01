@@ -4,7 +4,7 @@
 
 ## How it works
 
-Every TextRefs record is served at two static URLs:
+Every TextRefs record is served at two stable URLs:
 
 - `/id/{type}/{key}/` — HTML for browsers (Starlight-rendered).
 - `/id/{type}/{key}.json` — JSON-LD for machines (uses [`/contexts/v1.jsonld`](../public/contexts/v1.jsonld)).

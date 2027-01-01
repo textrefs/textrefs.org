@@ -47,7 +47,7 @@ There is no `Accept`-header content negotiation. Every HTML record page advertis
 
 A client either reads that `<link>` tag, or appends `.json` to the canonical URL. The JSON payload carries the JSON-LD `@context` at [`/contexts/v1.jsonld`](/contexts/v1.jsonld) and is valid JSON-LD by content.
 
-This mirrors how arxiv.org publishes each paper at `/abs/{id}` and `/pdf/{id}` — two static URLs, two representations, no negotiation needed.
+This mirrors how arxiv.org publishes each paper at `/abs/{id}` and `/pdf/{id}` — two stable URLs, two representations, no negotiation needed.
 
 ## Collections and bulk data
 
