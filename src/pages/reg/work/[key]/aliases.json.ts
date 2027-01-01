@@ -6,7 +6,7 @@ import {
 } from '../../../../lib/alias-index.ts';
 
 // Everything comes from the compiled registry in memory. `npm run build` runs
-// `astro build` before `tsx scripts/compile.ts`, so `/dump/aliases.json` does
+// `astro build` before `tsx scripts/compile.ts`, so `/dump/aliases.json.gz` does
 // not exist yet at this point and this route must never read it.
 export const getStaticPaths: GetStaticPaths = () =>
 	buildWorkAliasIndexes(loadWorks(), loadReferences()).map((index) => ({

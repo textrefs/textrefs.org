@@ -91,7 +91,10 @@ const PARSE_HINTS: Record<string, string> = {
 								</a>
 							</th>
 							<td>
-								{DESCRIPTIONS[resource.name]} {PARSE_HINTS[resource.format]}
+								{DESCRIPTIONS[resource.name]}{' '}
+								{resource.filename.endsWith('.gz') &&
+									'Decompress it with gzip.'}{' '}
+								{PARSE_HINTS[resource.format]}
 							</td>
 						</tr>
 					))
@@ -124,9 +127,9 @@ const PARSE_HINTS: Record<string, string> = {
 		the hex digest:
 	</p>
 
-	<pre><code>curl -sO https://textrefs.org/dump/references.jsonl
-shasum -a 256 references.jsonl
-curl -s https://textrefs.org/dump/datapackage.json | jq -r '.resources[] | select(.path == "references.jsonl") | .hash'</code></pre>
+	<pre><code>curl -sO https://textrefs.org/dump/references.jsonl.gz
+shasum -a 256 references.jsonl.gz
+curl -s https://textrefs.org/dump/datapackage.json | jq -r '.resources[] | select(.path == "references.jsonl.gz") | .hash'</code></pre>
 
 	<p>
 		The six files above are registry data, and carry the{' '}

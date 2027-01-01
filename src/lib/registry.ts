@@ -63,3 +63,9 @@ export function uuidOf(iri: string): string {
 export function workKeyOf(iri: string): string {
 	return iri.replace(/^https:\/\/textrefs\.org\/id\/work\//, '');
 }
+
+/**
+ * References per `/reg/work/{key}/refs/{page}/` list page. Each page repeats
+ * about 45 KB of Starlight shell, so a larger page keeps the site smaller.
+ */
+export const REFS_PER_PAGE = 1000;

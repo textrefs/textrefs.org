@@ -18,11 +18,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { v5 as uuidv5 } from 'uuid';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import {
 	compileRegistry,
 	citeRedirectHtml,
 	writeCiteRedirects,
 	dumpResources,
+	resourceBytes,
 	describeResource,
 	DUMP_MANIFEST,
 	packageVersion,
@@ -972,7 +974,7 @@ test('the dump carries the alias table beside the four JSONL resources', () => {
 		['works', 'citation-systems', 'references', 'mappings', 'aliases'],
 	);
 	const spec = aliasSpec(specs);
-	assert.equal(spec.filename, 'aliases.json');
+	assert.equal(spec.filename, 'aliases.json.gz');
 	assert.equal(spec.format, 'json');
 	assert.equal(spec.mediatype, 'application/json');
 });
@@ -1007,15 +1009,30 @@ test('the alias body is minified and newline-terminated', () => {
 	assert.ok(body.endsWith('}\n'));
 });
 
-test('every descriptor states the bytes and sha256 of its own body', () => {
+test('every descriptor states the bytes and sha256 of the published file', () => {
 	for (const spec of dumped()) {
 		const d = describeResource(spec);
+		const published = resourceBytes(spec);
 		// Recomputed the way a downstream consumer verifies a download.
-		assert.equal(d.bytes, Buffer.byteLength(spec.body, 'utf8'));
+		assert.equal(d.bytes, published.length);
 		assert.equal(
 			d.hash,
-			`sha256:${createHash('sha256').update(spec.body).digest('hex')}`,
+			`sha256:${createHash('sha256').update(published).digest('hex')}`,
 		);
+	}
+});
+
+test('a .gz resource says so, and unzips to its body', () => {
+	const specs = dumped();
+	assert.deepEqual(
+		specs.filter((s) => s.compression === 'gz').map((s) => s.name),
+		['references', 'aliases'],
+	);
+	for (const spec of specs) {
+		const gz = spec.filename.endsWith('.gz');
+		assert.equal(describeResource(spec).compression, gz ? 'gz' : undefined);
+		const bytes = resourceBytes(spec);
+		assert.equal((gz ? gunzipSync(bytes) : bytes).toString('utf8'), spec.body);
 	}
 });
 

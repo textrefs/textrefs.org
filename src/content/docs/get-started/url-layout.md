@@ -80,10 +80,12 @@ For bulk use, six artifacts live under `/dump/`:
 
 - `https://textrefs.org/dump/works.jsonl`
 - `https://textrefs.org/dump/citation-systems.jsonl`
-- `https://textrefs.org/dump/references.jsonl`
+- `https://textrefs.org/dump/references.jsonl.gz`
 - `https://textrefs.org/dump/mappings.jsonl`
-- `https://textrefs.org/dump/aliases.json` — the complete alias table. Each key is a `/cite/` alias or an external identifier. Each value is the canonical `/id/` URL that the key resolves to.
+- `https://textrefs.org/dump/aliases.json.gz` — the complete alias table. Each key is a `/cite/` alias or an external identifier. Each value is the canonical `/id/` URL that the key resolves to.
 - `https://textrefs.org/dump/datapackage.json` — a Frictionless data-package descriptor. It lists the five resources with a byte count and a `sha256:` hash for each.
+
+The two largest files are gzipped and end in `.gz`. Decompress them before you parse them. Their byte count and hash describe the `.gz` file.
 
 Each `.jsonl` file holds one record per line, with no `@context`. The alias table is one JSON object with sorted keys. Together they are the bulk-archive form of the registry.
 
@@ -130,7 +132,7 @@ Obey these rules when you read an index:
 - Do not read a status from the index. The index lists references of every status. Read the canonical record for the status and for the resolver targets.
 - Expect an empty `refs` object for a work that has no references yet.
 
-The largest index is about 1.2 MB, and most are smaller than 70 KB. Use `/dump/aliases.json` if you must resolve locators for many works at one time.
+The largest index is about 1.2 MB, and most are smaller than 70 KB. Use `/dump/aliases.json.gz` if you must resolve locators for many works at one time.
 
 ## Why four prefixes, not one
 

@@ -63,7 +63,8 @@ tags:
       Whole-registry artifacts under `/dump/`, rebuilt on every deploy. The
       `.jsonl` bodies are newline-delimited JSON, and the host serves them
       as `application/octet-stream`. The `.json` bodies are single JSON
-      objects, and the host serves them as `application/json`. The site runs
+      objects, and the host serves them as `application/json`. The two largest
+      files are gzipped and end in `.gz`. The site runs
       on GitHub Pages and inherits its soft limits. A bulk consumer therefore
       reads these artifacts, and does not crawl the record pages one by one.
       [`/dump/`](https://textrefs.org/dump/) lists them with their sizes and
@@ -262,19 +263,18 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string }
-  /dump/references.jsonl:
+  /dump/references.jsonl.gz:
     get:
       tags: [Bulk]
-      summary: CanonicalReference dump — NDJSON
+      summary: CanonicalReference dump — gzipped NDJSON
       operationId: getReferencesDump
       responses:
         '200':
-          description:
-            Newline-delimited JSON, one CanonicalReference record object
-            per line, with no `@context`.
+          description: A gzip file. It holds newline-delimited JSON, one
+            CanonicalReference record object per line, with no `@context`.
           content:
-            application/octet-stream:
-              schema: { type: string }
+            application/gzip:
+              schema: { type: string, format: binary }
   /dump/mappings.jsonl:
     get:
       tags: [Bulk]
@@ -288,10 +288,10 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string }
-  /dump/aliases.json:
+  /dump/aliases.json.gz:
     get:
       tags: [Bulk]
-      summary: Alias table — JSON
+      summary: Alias table — gzipped JSON
       operationId: getAliasesDump
       description:
         The complete alias table as one JSON object, with sorted keys and no
@@ -300,11 +300,13 @@ paths:
         that mirrors the whole table.
       responses:
         '200':
-          description: One JSON object. Each key is an alias. Each value is the
-            canonical IRI that the alias resolves to.
+          description:
+            A gzip file. It holds one JSON object of the shape `AliasTable`.
+            Each key is an alias. Each value is the canonical IRI that the
+            alias resolves to.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AliasTable' }
+            application/gzip:
+              schema: { type: string, format: binary }
   /dump/datapackage.json:
     get:
       tags: [Bulk]
@@ -590,7 +592,7 @@ components:
               pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     AliasTable:
       description:
-        The `/dump/aliases.json` table, with one entry per alias. A key is
+        The decompressed `/dump/aliases.json.gz` table, with one entry per alias. A key is
         either a `/cite/` alias path — `{work_key}/{locator}` or
         `{work_key}/{citation_system_key}/{locator}` — or an external
         identifier IRI carried by a MappingAssertion. A value is the

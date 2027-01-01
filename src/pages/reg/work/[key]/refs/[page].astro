@@ -3,12 +3,12 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import {
 	loadWorks,
 	loadReferences,
+	REFS_PER_PAGE,
 	uuidOf,
 } from '../../../../../lib/registry.ts';
 import { UNSTABLE_BANNER } from '../../../../../lib/banner.ts';
 
 export async function getStaticPaths() {
-	const PAGE_SIZE = 200;
 	const works = loadWorks();
 	const refs = loadReferences();
 	const refsByWork = new Map<string, typeof refs>();
@@ -29,10 +29,10 @@ export async function getStaticPaths() {
 		// meaning a different passage each time (ADR-0005) — label them.
 		const multiSystem =
 			new Set(workRefs.map((r) => r.citation_system_key)).size > 1;
-		const pageCount = Math.max(1, Math.ceil(workRefs.length / PAGE_SIZE));
+		const pageCount = Math.max(1, Math.ceil(workRefs.length / REFS_PER_PAGE));
 		return Array.from({ length: pageCount }, (_, i) => {
 			const page = i + 1;
-			const slice = workRefs.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE);
+			const slice = workRefs.slice(i * REFS_PER_PAGE, (i + 1) * REFS_PER_PAGE);
 			return {
 				params: { key: work.key, page: String(page) },
 				props: {
@@ -41,7 +41,7 @@ export async function getStaticPaths() {
 					multiSystem,
 					page,
 					pageCount,
-					pageSize: PAGE_SIZE,
+					pageSize: REFS_PER_PAGE,
 					total: workRefs.length,
 				},
 			};

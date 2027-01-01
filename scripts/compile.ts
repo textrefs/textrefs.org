@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { v5 as uuidv5 } from 'uuid';
 import { parse as parseYaml } from 'yaml';
 import type { z, ZodType } from 'zod';
@@ -888,9 +889,12 @@ type ResourceSpec = {
 	filename: string;
 	format: string;
 	mediatype: string;
+	/** Set for a file that is published gzipped. */
+	compression?: 'gz';
 	/**
-	 * The pre-serialised body. The dump is no longer JSONL-only, so each
-	 * resource carries its own bytes rather than a record array.
+	 * The pre-serialised body, before compression. The dump is no longer
+	 * JSONL-only, so each resource carries its own text rather than a record
+	 * array.
 	 */
 	body: string;
 };
@@ -901,6 +905,7 @@ export interface ResourceDescriptor {
 	profile: 'data-resource';
 	format: string;
 	mediatype: string;
+	compression?: 'gz';
 	encoding: 'utf-8';
 	bytes: number;
 	hash: string;
@@ -952,6 +957,12 @@ const DUMP_SPECS: ReadonlyArray<{
 	filename: string;
 	format: string;
 	mediatype: string;
+	/**
+	 * The references and the aliases grow with every reference. Gzip takes them
+	 * from 116 MB to 13 MB at 121,015 references, and GitHub Pages limits the
+	 * whole site to 1 GB.
+	 */
+	compression?: 'gz';
 	body: (registry: CompiledRegistry) => string;
 }> = [
 	{
@@ -970,9 +981,10 @@ const DUMP_SPECS: ReadonlyArray<{
 	},
 	{
 		name: 'references',
-		filename: 'references.jsonl',
+		filename: 'references.jsonl.gz',
 		format: 'jsonl',
 		mediatype: 'application/x-ndjson',
+		compression: 'gz',
 		body: (r) => jsonlBody(r.references),
 	},
 	{
@@ -984,9 +996,10 @@ const DUMP_SPECS: ReadonlyArray<{
 	},
 	{
 		name: 'aliases',
-		filename: 'aliases.json',
+		filename: 'aliases.json.gz',
 		format: 'json',
 		mediatype: 'application/json',
+		compression: 'gz',
 		body: aliasBody,
 	},
 ];
@@ -1012,24 +1025,36 @@ export function dumpResources(registry: CompiledRegistry): ResourceSpec[] {
 		filename: spec.filename,
 		format: spec.format,
 		mediatype: spec.mediatype,
+		...(spec.compression ? { compression: spec.compression } : {}),
 		body: spec.body(registry),
 	}));
 }
 
+/** The bytes of one resource as published, after any compression. */
+export function resourceBytes(spec: ResourceSpec): Buffer {
+	const body = Buffer.from(spec.body, 'utf8');
+	return spec.compression === 'gz' ? gzipSync(body, { level: 9 }) : body;
+}
+
 /**
- * The Frictionless descriptor of one resource body: the byte count and the
- * `sha256:` hash that a consumer recomputes to verify a download.
+ * The Frictionless descriptor of one published file: the byte count and the
+ * `sha256:` hash that a consumer recomputes to verify a download. Both describe
+ * the file as downloaded, so for a gzipped file they describe the gzip.
  */
-export function describeResource(spec: ResourceSpec): ResourceDescriptor {
+export function describeResource(
+	spec: ResourceSpec,
+	bytes: Buffer = resourceBytes(spec),
+): ResourceDescriptor {
 	return {
 		name: spec.name,
 		path: spec.filename,
 		profile: 'data-resource',
 		format: spec.format,
 		mediatype: spec.mediatype,
+		...(spec.compression ? { compression: spec.compression } : {}),
 		encoding: 'utf-8',
-		bytes: Buffer.byteLength(spec.body, 'utf8'),
-		hash: `sha256:${createHash('sha256').update(spec.body).digest('hex')}`,
+		bytes: bytes.length,
+		hash: `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
 	};
 }
 
@@ -1156,8 +1181,9 @@ function writeDump(registry: CompiledRegistry, version: string): void {
 	mkdirSync(dumpDir, { recursive: true });
 
 	const resources = dumpResources(registry).map((spec) => {
-		writeFileSync(join(dumpDir, spec.filename), spec.body);
-		return describeResource(spec);
+		const bytes = resourceBytes(spec);
+		writeFileSync(join(dumpDir, spec.filename), bytes);
+		return describeResource(spec, bytes);
 	});
 
 	writeFileSync(
