@@ -213,6 +213,40 @@ references:
 	assert.match(message, /alias grammar/);
 });
 
+test('references_range joins every multi-part kind with the system separator', () => {
+	const expand = (separator: string | undefined, range: string) => {
+		const key = 'test-system';
+		const source = system(key, 'active', '^[A-Za-z0-9.:]+$');
+		return compileFixture({
+			systems: {
+				[key]:
+					separator === undefined
+						? source
+						: `${source.trimEnd()}\nseparator: '${separator}'\n`,
+			},
+			works: {
+				'test.work': `${workHeader()}
+citation_system: ${key}
+references_range:
+  - ${range}
+`,
+			},
+		})
+			.references.map((reference) => reference.locator)
+			.sort();
+	};
+
+	for (const kind of ['book_line', 'book_chapter', 'chapter_verse']) {
+		const range = `{ kind: ${kind}, counts: [2, 1] }`;
+		assert.deepEqual(expand(':', range), ['1:1', '1:2', '2:1']);
+		// The default keeps every locator, and so every reference UUID, as it was.
+		assert.deepEqual(expand(undefined, range), ['1.1', '1.2', '2.1']);
+	}
+	const verse = '{ kind: book_chapter_verse, book: Alpha, counts: [2] }';
+	assert.deepEqual(expand(':', verse), ['Alpha:1:1', 'Alpha:1:2']);
+	assert.deepEqual(expand(undefined, verse), ['Alpha.1.1', 'Alpha.1.2']);
+});
+
 test('an active reference under a draft citation system is rejected', (t) => {
 	const message = expectCompileError(t, {
 		systems: {

@@ -50,7 +50,9 @@ const projectRoot = resolve(process.cwd());
 const dataRoot = join(projectRoot, 'data');
 const distRoot = join(projectRoot, 'dist');
 
-function expandRange(range: ReferenceRange): string[] {
+// `sep` is the citation system's `separator`. It joins the parts of a multi-part
+// locator; `bekker` and `stephanus` have no separator between theirs.
+function expandRange(range: ReferenceRange, sep: string): string[] {
 	switch (range.kind) {
 		case 'integer': {
 			const out: string[] = [];
@@ -61,7 +63,7 @@ function expandRange(range: ReferenceRange): string[] {
 			const out: string[] = [];
 			for (let b = 1; b <= range.counts.length; b++) {
 				const lines = range.counts[b - 1];
-				for (let l = 1; l <= lines; l++) out.push(`${b}.${l}`);
+				for (let l = 1; l <= lines; l++) out.push(`${b}${sep}${l}`);
 			}
 			return out;
 		}
@@ -69,7 +71,7 @@ function expandRange(range: ReferenceRange): string[] {
 			const out: string[] = [];
 			for (let b = 1; b <= range.counts.length; b++) {
 				const chapters = range.counts[b - 1];
-				for (let c = 1; c <= chapters; c++) out.push(`${b}.${c}`);
+				for (let c = 1; c <= chapters; c++) out.push(`${b}${sep}${c}`);
 			}
 			return out;
 		}
@@ -77,7 +79,8 @@ function expandRange(range: ReferenceRange): string[] {
 			const out: string[] = [];
 			for (let ch = 1; ch <= range.counts.length; ch++) {
 				const verses = range.counts[ch - 1];
-				for (let v = 1; v <= verses; v++) out.push(`${range.book}.${ch}.${v}`);
+				for (let v = 1; v <= verses; v++)
+					out.push([range.book, ch, v].join(sep));
 			}
 			return out;
 		}
@@ -85,7 +88,7 @@ function expandRange(range: ReferenceRange): string[] {
 			const out: string[] = [];
 			for (let ch = 1; ch <= range.counts.length; ch++) {
 				const verses = range.counts[ch - 1];
-				for (let v = 1; v <= verses; v++) out.push(`${ch}.${v}`);
+				for (let v = 1; v <= verses; v++) out.push(`${ch}${sep}${v}`);
 			}
 			return out;
 		}
@@ -427,7 +430,7 @@ function emitBlockReferences(opts: {
 
 	const expandedRefs: ReferenceSource[] = (
 		block.references_range ?? []
-	).flatMap(expandRange);
+	).flatMap((range) => expandRange(range, system.separator));
 	const seenLocators = new Set<string>();
 	const allRefs: ReferenceSource[] = [];
 	for (const r of [...expandedRefs, ...(block.references ?? [])]) {

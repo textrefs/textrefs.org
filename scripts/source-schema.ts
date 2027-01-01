@@ -227,6 +227,11 @@ export const SystemSource = z.strictObject({
 	preferred_label: z.string().min(1),
 	description: z.string().min(1),
 	locator_regex: z.string().min(1),
+	// What `references_range` puts between the parts of a locator: `2:255` in
+	// the Qurʾān, `1.1` almost everywhere else. It is a fact about the tradition,
+	// so it lives here and not on one work's range. `locator_regex` still
+	// validates every locator it produces.
+	separator: z.string().min(1).default('.'),
 	status: Status,
 	created: IsoDate,
 	modified: IsoDate,

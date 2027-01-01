@@ -243,7 +243,7 @@ Top-level `resolvers:` and per-reference `extra_resolvers:` both contribute to t
 
 ## Enumerating canonical reference sets
 
-Hand-listing every verse of Genesis or every line of the Iliad is not the right shape for a YAML file. For works whose reference set is regular enough to describe in a few numbers, use `references_range:` instead of, or alongside, `references:`. Each entry is one named expander. The compiler concatenates every expansion with the explicit `references:` list, removes duplicates, and validates each generated locator against the citation system's regex.
+Hand-listing every verse of Genesis or every line of the Iliad is not the right shape for a YAML file. For works whose reference set is regular enough to describe in a few numbers, use `references_range:` instead of, or alongside, `references:`. Each entry is one named expander. It joins the parts of a locator with the citation system's [`separator`](#citation-system-files), which is `.` by default. The compiler concatenates every expansion with the explicit `references:` list, removes duplicates, and validates each generated locator against the citation system's regex.
 
 ```yaml
 # 81 references: '1', '2', …, '81'
@@ -454,6 +454,8 @@ Name your capture groups deliberately. Every URL template in every work that use
 
 - the locator has numeric `chapter` and `verse` groups;
 - at least one resolver needs the global counter.
+
+Add `separator:` when the tradition does not join the parts of a locator with a full stop. The Qurʾān is cited `2:255`, so its system declares `separator: ':'`. Every multi-part `references_range` kind then expands with that separator. The default is `.`. The separator MUST NOT contain `/`, because no locator may contain it.
 
 ## Building, validating, and previewing
 
