@@ -34,7 +34,7 @@ jobs:
         with:
           files: |
             dist/dump/*.jsonl
-            dist/dump/aliases.json
+            dist/dump/*.gz
             dist/dump/datapackage.json
           fail_on_unmatched_files: true
           generate_release_notes: true

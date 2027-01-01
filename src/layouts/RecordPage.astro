@@ -5,13 +5,22 @@
 // the shared /assets/record.css (never inlined or bundled).
 interface Props {
 	title: string;
-	description: string;
+	/** Omitted by a `noindex` reference page, where no search engine reads it. */
+	description?: string;
 	/** Omitted by a page with no single JSON-LD sibling, such as `/find/`. */
 	jsonHref?: string;
 	noindex?: boolean;
+	/** `false` drops the preview note from a page that carries its own banner. */
+	note?: boolean;
 }
 
-const { title, description, jsonHref, noindex = false } = Astro.props;
+const {
+	title,
+	description,
+	jsonHref,
+	noindex = false,
+	note = true,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -20,7 +29,7 @@ const { title, description, jsonHref, noindex = false } = Astro.props;
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{title} — TextRefs</title>
-		<meta name="description" content={description} />
+		{description && <meta name="description" content={description} />}
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="stylesheet" href="/assets/record.css" />
 		{
@@ -33,9 +42,13 @@ const { title, description, jsonHref, noindex = false } = Astro.props;
 	<body>
 		<header class="site-header">
 			<a href="/">TextRefs</a>{' '}
-			<span class="note">
-				Unstable preview — the standard and registry are pre-release drafts.
-			</span>
+			{
+				note && (
+					<span class="note">
+						Unstable preview — the standard and registry are pre-release drafts.
+					</span>
+				)
+			}
 		</header>
 		<main>
 			<slot />

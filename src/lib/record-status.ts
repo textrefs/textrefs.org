@@ -47,6 +47,11 @@ export const DRAFT_BODY_HTML =
 	'corrected (which mints a different identifier) or retracted without a ' +
 	'tombstone. Do not cite it as stable.';
 
+/** The same warning for a reference page, where the copy repeats per reference. */
+export const DRAFT_SHORT_HTML =
+	'Do not cite it as stable. ' +
+	'<a href="/standard/versioning/#draft-records-and-retraction">What draft means</a>';
+
 /** The lead sentence of a tombstone banner. Empty for a live status. */
 export function tombstoneTitle(status: StatusLike): string {
 	if (status === 'blocked')

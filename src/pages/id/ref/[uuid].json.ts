@@ -13,7 +13,7 @@ export const getStaticPaths: GetStaticPaths = () => {
 export const GET: APIRoute = ({ props }) => {
 	const { ref } = props as { ref: ReturnType<typeof loadReferences>[number] };
 	const body = { '@context': CONTEXT, ...ref };
-	return new Response(JSON.stringify(body, null, 2), {
+	return new Response(JSON.stringify(body), {
 		headers: { 'Content-Type': 'application/ld+json; charset=utf-8' },
 	});
 };

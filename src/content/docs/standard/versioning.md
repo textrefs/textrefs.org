@@ -51,9 +51,9 @@ Generated dumps use this directory layout:
 dist/dump/datapackage.json
 dist/dump/works.jsonl
 dist/dump/citation-systems.jsonl
-dist/dump/references.jsonl
+dist/dump/references.jsonl.gz
 dist/dump/mappings.jsonl
-dist/dump/aliases.json
+dist/dump/aliases.json.gz
 ```
 
 Registry exports are organized by object type. This gives consumers stable file names, simple streaming imports, and one predictable place to find each record type. Resolver targets are embedded in reference records. Relationships are represented inside records through standard fields such as `key`, `work_key`, `citation_system_key`, `subject`, and `target`.
@@ -70,7 +70,7 @@ Each `datapackage.json` MUST include:
 - `name`: `textrefs-registry`.
 - `version`: SemVer package version.
 - `licenses`: SPDX identifier `CC0-1.0` for registry data.
-- `resources`: one resource per published file, that is, each JSONL record file and the JSON alias table. Each resource carries `path`, `format`, `mediatype`, `encoding`, `bytes`, and a `sha256:` `hash` of the resource body.
+- `resources`: one resource per published file, that is, each JSONL record file and the JSON alias table. Each resource carries `path`, `format`, `mediatype`, `encoding`, `bytes`, and a `sha256:` `hash` of the published file. A gzipped file also carries `compression: gz`.
 
 Resources SHOULD additionally carry a Frictionless `schema` with field descriptors. Exports through `v0.1.0` omit it: record shapes are normative in the [specification](/standard/specification/) and enforced by the compiler, and restating them as Frictionless descriptors is [tracked separately](https://github.com/textrefs/textrefs.org/issues/74). Validate against the published shapes, not against the data package alone.
 
@@ -119,7 +119,7 @@ Two further checks apply. A work MUST NOT declare the same citation system twice
 
 ### Aliases vs. tombstones
 
-The compiler maintains a presentational alias map: multiple lookup paths pointing at the same canonical record. It publishes that map at `/dump/aliases.json`, and one per-work slice of it at `/reg/work/{work_key}/aliases.json`. Publishing the map does not change the permanence rules below.
+The compiler maintains a presentational alias map: multiple lookup paths pointing at the same canonical record. It publishes that map at `/dump/aliases.json.gz`, and one per-work slice of it at `/reg/work/{work_key}/aliases.json`. Publishing the map does not change the permanence rules below.
 
 - External identifiers.
 - `{work_key}/{citation_system_key}/{locator}` — a qualified alias, minted for every reference.
