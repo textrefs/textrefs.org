@@ -1,6 +1,6 @@
 # ADR-0002: Seed CanonicalReference UUIDs from the semantic identity tuple
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0008
 - **Date:** 2026-07-05
 - **Deciders:** @maehr
 - **Tags:** spec

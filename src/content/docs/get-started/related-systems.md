@@ -24,13 +24,13 @@ These systems address the same layer as TextRefs: the passage inside a work.
 
 These schemes name a published object: an edition, an article, a dataset, or a scan. A TextRefs record maps to them at work level. The standard lists the same schemes with example `conforms_to` values in [Appendix B of the specification](/standard/specification/#appendix-b-well-known-external-identifier-schemes-informative).
 
-| System                                    | Identifies                                             | Granularity | TextRefs relationship                                                                                          |
-| :---------------------------------------- | :----------------------------------------------------- | :---------- | :------------------------------------------------------------------------------------------------------------- |
-| **[DOI](https://www.doi.org/)**           | a published digital object (article, edition, dataset) | publication | TextRefs records carry DOI mappings for editions that host the cited passage                                   |
-| **[Handle](https://www.handle.net/)**     | any digital object with a Handle.net record            | object      | underlying technology for DOI. Same mapping pattern as DOI                                                     |
-| **[ARK](https://arks.org/)**              | any object that an institution chooses to persist      | object      | similar role to Handle. Same mapping pattern                                                                   |
-| **[PURL](https://purl.archive.org/)**     | a redirecting persistent URL                           | URL only    | TextRefs `/id/` URLs are the stable target and do not redirect (`/cite/` does). PURLs can target a TextRefs ID |
-| **[URN:NBN](https://nbn-resolving.org/)** | a digital object registered by a national library      | object      | national-library counterpart to Handle and ARK. Same mapping pattern                                           |
+| System                                    | Identifies                                             | Granularity | TextRefs relationship                                                        |
+| :---------------------------------------- | :----------------------------------------------------- | :---------- | :--------------------------------------------------------------------------- |
+| **[DOI](https://www.doi.org/)**           | a published digital object (article, edition, dataset) | publication | TextRefs records carry DOI mappings for editions that host the cited passage |
+| **[Handle](https://www.handle.net/)**     | any digital object with a Handle.net record            | object      | underlying technology for DOI. Same mapping pattern as DOI                   |
+| **[ARK](https://arks.org/)**              | any object that an institution chooses to persist      | object      | similar role to Handle. Same mapping pattern                                 |
+| **[PURL](https://purl.archive.org/)**     | a redirecting persistent URL                           | URL only    | TextRefs `/id/` URLs are the stable target. PURLs can target a TextRefs ID   |
+| **[URN:NBN](https://nbn-resolving.org/)** | a digital object registered by a national library      | object      | national-library counterpart to Handle and ARK. Same mapping pattern         |
 
 ## Bibliographic and authority models
 

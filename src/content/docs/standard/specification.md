@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-**Version:** 0.1.0-draft\
+**Version:** 0.2.0-draft\
 **Status:** Draft\
 **Scope:** a minimal standard for machine-addressable canonical text references.
 
@@ -114,7 +114,7 @@ A `Work` represents an abstract textual work, independent of editions, translati
 
 Only canonical texts with an established reference system SHOULD be accepted as `Work` records. The existence of an author, title, edition, file, or web page is not by itself sufficient.
 
-A `Work.key` is a single flat registry key used to identify the abstract work in references and deterministic UUID seeds. Choose a stable, human-readable key such as `plato.republic` or `new-testament`, and treat the whole string as the identifier. Rich bibliographic and authority data — catalogue records, edition histories, subject classifications — belongs in external systems and is connected to TextRefs records through `MappingAssertion`s. The one exception is minimal authorship: an optional `creators` array on `Work` carries enough structured data to render a usable citation without dereferencing an external authority.
+A `Work.key` is a single flat registry key used to identify the abstract work in references and as part of every reference identifier. Choose a stable, human-readable key such as `plato.republic` or `new-testament`, and treat the whole string as the identifier. Rich bibliographic and authority data — catalogue records, edition histories, subject classifications — belongs in external systems and is connected to TextRefs records through `MappingAssertion`s. The one exception is minimal authorship: an optional `creators` array on `Work` carries enough structured data to render a usable citation without dereferencing an external authority.
 
 ```json
 {
@@ -131,14 +131,14 @@ A `Work.key` is a single flat registry key used to identify the abstract work in
 }
 ```
 
-Required: `id`, `key`, `type` (`Work`), `preferred_label`, `preferred_citation_system_key`, `status`, plus administrative metadata ([§12](#12-administrative-metadata)). Optional: `alternative_labels`, `creators`, `alternateOf`, `isReferencedBy`. The `id` MUST be a persistent TextRefs HTTP URI of the form `https://textrefs.org/id/work/{key}`, where `{key}` is one flat key and occupies exactly one URI path segment. The `key` MUST be stable and suitable for deterministic identity generation.
+Required: `id`, `key`, `type` (`Work`), `preferred_label`, `preferred_citation_system_key`, `status`, plus administrative metadata ([§12](#12-administrative-metadata)). Optional: `alternative_labels`, `creators`, `alternateOf`, `isReferencedBy`. The `id` MUST be a persistent TextRefs HTTP URI of the form `https://textrefs.org/id/work/{key}`, where `{key}` is one flat key and occupies exactly one URI path segment. The `key` MUST be stable, because every reference identifier contains it.
 
-- `preferred_citation_system_key` MUST reference a known `CitationSystem`. It governs the bare `/cite/{work_key}/{locator}/` alias and default presentation only; it is identity-neutral and MUST NOT affect the validation or resolution of a fully qualified reference ([§7](#7-citationsystem)).
+- `preferred_citation_system_key` MUST reference a known `CitationSystem`. It governs default presentation only; it is identity-neutral and MUST NOT affect the validation or resolution of a canonical reference ([§7](#7-citationsystem)).
 - A `Work` MAY be referenced under more than one `CitationSystem`, of which exactly one is preferred.
 
 `creators`, when present, is an array of entries discriminated by `kind`. A `person` entry has `family` (required) and `given` (optional); mononyms such as Plato or Homer use `family` alone, following CSL convention. A `literal` entry has `name` and is the escape hatch for pseudonymous, collective, or institutional authorship (e.g. `[Pseudo-]Aristotle`, an editorial committee). Anonymous works and canonical corpora such as the Bible simply omit `creators`. For attributed-but-disputed works, record the traditional attribution in `creators` and express uncertainty through mappings or editorial review notes, not in the name string. Implementations MUST treat the field as optional and MUST NOT infer authorship from `preferred_label` or `key`.
 
-`alternative_labels`, when present, is an array of additional names for the work: abbreviations such as `NE`, translated titles such as `Nikomachische Ethik`, and other established short forms. It is published as `skos:altLabel`. The field serves search and display only. It is identity-neutral: no label is an input to any deterministic UUID seed ([§11](#11-identifier-policy)), so adding, editing, or removing an alternative label MUST NOT move an identifier. Each entry MUST be unique within the work and MUST NOT repeat the `preferred_label`. A work with no additional names MUST omit the field rather than publish an empty array. Two different works MAY claim the same alternative label — `Ethics` fits both Aristotle and Spinoza — and implementations MUST treat such a match as ambiguous rather than as an error. Implementations MUST NOT derive identity, authorship, or a citation system from an alternative label.
+`alternative_labels`, when present, is an array of additional names for the work: abbreviations such as `NE`, translated titles such as `Nikomachische Ethik`, and other established short forms. It is published as `skos:altLabel`. The field serves search and display only. It is identity-neutral: no label is part of an identifier ([§11](#11-identifier-policy)), so adding, editing, or removing an alternative label MUST NOT move an identifier. Each entry MUST be unique within the work and MUST NOT repeat the `preferred_label`. A work with no additional names MUST omit the field rather than publish an empty array. Two different works MAY claim the same alternative label — `Ethics` fits both Aristotle and Spinoza — and implementations MUST treat such a match as ambiguous rather than as an error. Implementations MUST NOT derive identity, authorship, or a citation system from an alternative label.
 
 External identifiers for a `Work` (e.g. Wikidata Q-ID, DOI, VIAF) are asserted as `MappingAssertion`s whose `subject` is the `Work` ([§10](#10-mappingassertion)). They MUST NOT be authored directly on the `Work`.
 
@@ -148,7 +148,7 @@ External identifiers for a `Work` (e.g. Wikidata Q-ID, DOI, VIAF) are asserted a
 
 A `CitationSystem` defines the notation and validation rules used to identify locations within one or more works. It is independent of any edition, provider, resolver service, or software implementation. Different versification or pagination traditions are different citation systems.
 
-A `CitationSystem.key` is a single flat registry key for a locator notation and its validation rules. Choose a stable, human-readable key such as `bekker`, `stephanus`, or `bible-book-chapter-verse`. The key is used by canonical references through `citation_system_key`, so changing the key changes identity.
+A `CitationSystem.key` is a single flat registry key for a locator notation and its validation rules. Choose a stable, human-readable key such as `bekker` or `stephanus`. The work key already gives the context, so the system key only has to separate rival numberings of one work: name the edition or the tradition where rivals exist. The key is used by canonical references through `citation_system_key`, so changing the key changes identity.
 
 ```json
 {
@@ -171,7 +171,7 @@ Required: `id`, `key`, `type` (`CitationSystem`), `preferred_label`, `descriptio
 - `locator_regex` provides machine-checkable pre-validation for locator shape only; it need not fully describe citation systems whose valid references cannot be expressed completely as a regular language.
 - Citation systems SHOULD use an anchored `locator_regex` when the pattern is intended to describe the full locator string.
 - Regex success does not by itself prove that a reference point exists in a work.
-- Unicode handling for keys and locators MUST follow [Identifier syntax](/standard/identifier-syntax/#unicode-normalization).
+- Keys and locators MUST follow the spelling rules of [Identifier syntax](/standard/identifier-syntax/).
 - A pull request that adds or changes a citation system MUST include the full profile record. See [Citation-system profiles](/standard/system-profiles/).
 - A `Work` MAY be cited under more than one `CitationSystem`, and the same locator string MAY denote different passages under different systems — which is why `citation_system_key` is part of `CanonicalReference` identity ([§11](#11-identifier-policy)).
 - A `CanonicalReference` links to its citation system through `citation_system_key`. JSON-LD serializations MAY additionally expose that relation with `skos:inScheme`.
@@ -182,7 +182,7 @@ A `CanonicalReference` represents one atomized, **language-independent** referen
 
 ```json
 {
-  "id": "https://textrefs.org/id/ref/{uuid}",
+  "id": "https://textrefs.org/id/ref/new-testament:bible-book-chapter-verse:John.3.16",
   "type": "CanonicalReference",
   "work_key": "new-testament",
   "citation_system_key": "bible-book-chapter-verse",
@@ -207,11 +207,44 @@ Required: `id`, `type` (`CanonicalReference`), `work_key`, `citation_system_key`
 
 - `work_key` MUST reference a known `Work`; `citation_system_key` MUST reference a known `CitationSystem`.
 - `work_key` and `citation_system_key` MUST be treated as opaque flat keys. Implementations MUST NOT infer author, corpus, title, hierarchy, or resolver behaviour by splitting either key.
-- `locator` MUST be the canonical spelling defined by the citation-system profile and MUST match the system's `locator_regex`; additional profile-specific validation MAY be required for systems that are not fully regex-checkable. Non-canonical spellings MUST be rejected at validation time, never silently normalized (see [Identifier syntax](/standard/identifier-syntax/#unicode-normalization)).
+- `locator` MUST be the canonical spelling defined by the citation-system profile and MUST match the system's `locator_regex`; additional profile-specific validation MAY be required for systems that are not fully regex-checkable. Non-canonical spellings MUST be rejected at validation time, never silently normalized (see [Identifier syntax](/standard/identifier-syntax/#locator-spelling)).
 - An accepted `CanonicalReference` MUST represent an attested reference point for the referenced `Work` under the referenced `CitationSystem`.
-- A profile change that would alter the canonical spelling of any accepted locator changes reference identity and MUST be handled as a registry migration, a breaking registry release, or a new `citation_system_key` (see [Identifier syntax](/standard/identifier-syntax/#unicode-normalization)).
-- The `id` MUST be generated deterministically per [Identifier syntax](/standard/identifier-syntax/); its UUID component is the deterministic seed output.
+- A profile change that would alter the canonical spelling of any accepted locator changes reference identity and MUST be handled as a registry migration, a breaking registry release, or a new `citation_system_key` (see [Identifier syntax](/standard/identifier-syntax/#locator-spelling)).
+- The `id` MUST be `https://textrefs.org/id/ref/{work_key}:{citation_system_key}:{locator}`, built from the three fields of the record per [Identifier syntax](/standard/identifier-syntax/).
 - `resolver_targets` MUST validate per [§9](#9-embedded-resolver-targets).
+
+### Citation profiles
+
+A citation profile states which locators one work has under one citation system. The registry SHOULD publish one document per work at `/reg/work/{work_key}/profile.json`, with one profile for each citation system of the work. The document is plain JSON. It is not a registry record.
+
+```json
+{
+  "work_key": "example.work",
+  "preferred_citation_system_key": "bekker",
+  "profiles": {
+    "bekker": {
+      "status": "active",
+      "created": "2026-05-31",
+      "modified": "2026-08-25",
+      "runs": [{ "prefix": "1139a", "from": 1, "to": 3 }],
+      "locators": ["1139b1"],
+      "exceptions": {
+        "1139a2": {
+          "status": "withdrawn",
+          "superseded_by": "https://textrefs.org/id/ref/example.work:bekker:1139b1"
+        }
+      }
+    }
+  }
+}
+```
+
+All fields in the example are required, except `superseded_by`. `runs`, `locators` and `exceptions` MAY be empty. `profiles` MUST contain the preferred citation system.
+
+- A run appends each integer from `from` through `to` to the literal `prefix`, in decimal digits without leading zeros. Both numbers are integers from 0 through 9,007,199,254,740,991, and `from` MUST NOT exceed `to`. The `prefix` MAY be empty.
+- The registered locators are the union of all runs and all entries of `locators`. A point that occurs twice counts once. This example has four points.
+- A `CanonicalReference` inherits `status`, `created` and `modified` from its profile. An entry in `exceptions` overrides the status of one registered locator and MAY name its successor. The locator stays registered.
+- A run describes single points. It is not a passage range.
 
 ## 9. Embedded resolver targets
 
@@ -268,24 +301,24 @@ Required: `id`, `type` (`MappingAssertion`), `subject`, `relation`, `target`, `s
 - `target.identifier` MUST be an IRI ([RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)) that identifies a **textual resource**: a work, edition, manuscript, citation system, or another TextRefs `Work`.
 - `target.conforms_to` is OPTIONAL. When present, it MUST be a dereferenceable IRI — or an array of such IRIs — identifying the specification or identifier scheme to which `target.identifier` conforms (e.g. the home page of the CTS specification, the Wikidata project, or a DOI handbook section). It is informative: validators MUST NOT key behaviour off it; the IRI in `identifier` is authoritative. See [Appendix B](#appendix-b-well-known-external-identifier-schemes-informative) for non-normative examples.
 - `relation` MUST be chosen by what `target.identifier` denotes, never by author confidence: use `alternateOf` when the target is another entity denoting the same work (e.g. a Wikidata item); use `isReferencedBy` when the target is a document or page about the work (e.g. a Wikipedia article).
-- The compiler registers every `target.identifier` in the presentational alias map, whatever the `relation` is. An `isReferencedBy` target stays a lookup key for its subject work, even though it denotes a document _about_ the work rather than the work itself. The alias map is a lookup convenience, not an identity claim: a consumer MUST NOT read an alias as an assertion that the two identifiers denote the same thing. See [Aliases vs. tombstones](/standard/versioning/#aliases-vs-tombstones).
+- Two works MUST NOT claim the same `target.identifier`. To find a work by an external identifier, read the published `MappingAssertion` records. An `isReferencedBy` target denotes a document _about_ the work: a consumer MUST NOT read it as an identifier of the work.
 - `source` documents the basis for the assertion. A structured [W3C PROV-O](https://www.w3.org/TR/prov-o/) mapping is reserved for a future version.
 
 ## 11. Identifier policy
 
-TextRefs identifiers MUST be persistent HTTP URIs ([RFC 3986](https://www.rfc-editor.org/rfc/rfc3986)) or IRIs ([RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)), independent of external URLs, resolver targets, edition identifiers, provider-specific identifiers, and website structures. The deterministic UUID seed remains ASCII-only; see [Identifier syntax](/standard/identifier-syntax/).
+TextRefs identifiers MUST be persistent HTTP URIs ([RFC 3986](https://www.rfc-editor.org/rfc/rfc3986)) or IRIs ([RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)), independent of external URLs, resolver targets, edition identifiers, provider-specific identifiers, and website structures. TextRefs identifiers are ASCII-only; see [Identifier syntax](/standard/identifier-syntax/).
 
 `Work` identifiers MUST use `https://textrefs.org/id/work/{key}` and `CitationSystem` identifiers MUST use `https://textrefs.org/id/system/{key}`. In both cases `{key}` is the complete flat key and MUST NOT contain additional path segments. For example, `https://textrefs.org/id/work/plato.republic` is valid; `https://textrefs.org/id/work/plato/republic` is not.
 
-A `CanonicalReference` identifier MUST be generated deterministically. The identity seed MUST include `work_key`, `citation_system_key`, and `locator`, in that order (see [Identifier syntax](/standard/identifier-syntax/)).
+A `CanonicalReference` identifier MUST use `https://textrefs.org/id/ref/{work_key}:{citation_system_key}:{locator}`. The three fields occupy one path segment. The first two colons separate them (see [Identifier syntax](/standard/identifier-syntax/)).
 
 A `MappingAssertion` identifier MUST be generated deterministically from `subject`, `relation`, and `target.identifier`, in that order, using the `mapping` namespace (see [Identifier syntax](/standard/identifier-syntax/#mappingassertion-seed)). It MUST remain UUID-based and MUST NOT be derived from provider URLs, corpus paths, or resolver structures. Resolver-target entries do not have their own identifiers.
 
 The persistence promise attaches at **promotion**: the first time a record is published at status `active` ([§12](#12-administrative-metadata)). Promotion changes `status` only and MUST NOT change identity-defining fields, so the identifier survives promotion unchanged. Records at status `draft` are excluded from the persistence policy: they MAY be corrected (changing an identity field mints a different identifier; the previous one ceases to resolve) or retracted (the record is deleted) without a tombstone.
 
-An implementation MUST NOT silently change the identity-defining fields of an existing **promoted** `CanonicalReference`. Because those fields seed the deterministic identifier, any change produces a new `CanonicalReference` with a new identifier. The prior reference MUST be retained as a tombstone (`status` `deprecated`, `withdrawn`, or `blocked`, [§12](#12-administrative-metadata)) and SHOULD carry the successor IRI in `superseded_by`. `MappingAssertion`s MUST NOT be used for succession; they are reserved for work-level relations to external identifiers ([§10](#10-mappingassertion)). The three tombstone statuses differ in reach. All three leave the `Work` mapping projections ([§6](#6-work)). A `deprecated` record is otherwise retained and still resolves. A `withdrawn` or `blocked` record additionally MUST NOT be depended on by a live record.
+An implementation MUST NOT silently change the identity-defining fields of an existing **promoted** `CanonicalReference`. Because the identifier contains those fields, any change produces a new `CanonicalReference` with a new identifier. The prior reference MUST be retained as a tombstone (`status` `deprecated`, `withdrawn`, or `blocked`, [§12](#12-administrative-metadata)) and SHOULD carry the successor IRI in `superseded_by`. `MappingAssertion`s MUST NOT be used for succession; they are reserved for work-level relations to external identifiers ([§10](#10-mappingassertion)). The three tombstone statuses differ in reach. All three leave the `Work` mapping projections ([§6](#6-work)). A `deprecated` record is otherwise retained and still resolves. A `withdrawn` or `blocked` record additionally MUST NOT be depended on by a live record.
 
-A conforming registry SHOULD publish each `/id/{type}/{key}` IRI at two stable URLs: the canonical URL itself (HTML for browsers) and a sibling with a `.json` extension carrying the JSON-LD payload. The HTML representation SHOULD advertise the JSON-LD sibling via `<link rel="alternate" type="application/ld+json" href="…json">` in the document head. `Accept`-header content negotiation is not required.
+A conforming registry SHOULD publish each `/id/{type}/{key}` IRI at two stable URLs, and each adds one suffix to the IRI: a trailing slash for the HTML page, and `.json` for the JSON-LD payload. The IRI itself SHOULD lead a browser to the HTML page. The HTML representation SHOULD advertise the JSON-LD sibling via `<link rel="alternate" type="application/ld+json" href="…json">` in the document head. `Accept`-header content negotiation is not required.
 
 ## 12. Administrative metadata
 
@@ -307,7 +340,7 @@ Every registry object MUST include:
   - `withdrawn` — removed from active use because it was erroneous or has been superseded.
   - `blocked` — retained as a visible tombstone because of a rights, trust, or policy dispute.
 
-An incorrect `active` record is never deleted and its identity-defining fields are never mutated: it MUST instead be moved to `deprecated`, `withdrawn`, or `blocked`, with `superseded_by` set to the successor's IRI when a successor exists. Because identity is deterministic, the corrected tuple mints a new UUID at a new IRI; the original IRI keeps resolving as a tombstone.
+An incorrect `active` record is never deleted and its identity-defining fields are never mutated: it MUST instead be moved to `deprecated`, `withdrawn`, or `blocked`, with `superseded_by` set to the successor's IRI when a successor exists. The corrected record has a new IRI; the original IRI keeps resolving as a tombstone.
 
 Deprecated, withdrawn, and blocked records SHOULD remain visible unless removal is required for legal, privacy, or safety reasons.
 
@@ -345,7 +378,7 @@ This is the case that motivates separating identity from location. The New Testa
       "modified": "2026-05-31"
     },
     {
-      "id": "https://textrefs.org/id/ref/b6438d55-f3f2-5fc7-ab40-4f582f8774c3",
+      "id": "https://textrefs.org/id/ref/new-testament:bible-book-chapter-verse:John.3.16",
       "type": "CanonicalReference",
       "work_key": "new-testament",
       "citation_system_key": "bible-book-chapter-verse",
@@ -376,7 +409,7 @@ This is the case that motivates separating identity from location. The New Testa
 }
 ```
 
-Adding another edition or translation appends one entry to `resolver_targets`. The reference identity — its UUID, its work, its citation system, its locator — does not change.
+Adding another edition or translation appends one entry to `resolver_targets`. The reference identity — its work, its citation system, its locator — does not change.
 
 **Divergent versification** is the one case that _does_ create separate references. Where traditions number verses differently (e.g. the Psalms in the Masoretic text versus the Vulgate/Septuagint), each tradition is a distinct `CitationSystem`, its references are distinct `CanonicalReference`s — not collapsed into one identity. The equivalence between citation systems is not yet expressible in this version: `MappingAssertion.subject` MUST be a `Work` IRI ([§10](#10-mappingassertion)), so a system-to-system assertion cannot be authored. A future revision may widen `subject` to admit a `CitationSystem` IRI.
 
@@ -391,8 +424,8 @@ A conforming validator MUST check:
 5. citation-system `locator_regex` syntax;
 6. canonical-reference locator syntax: the locator MUST be the profile's canonical spelling and match `locator_regex`; non-canonical spellings MUST be rejected, not normalized;
 7. canonical-reference semantic validity: accepted records must be registered, attested reference points for their `Work` and `CitationSystem`;
-8. deterministic-identifier correctness for canonical references and mapping assertions;
-9. UUID-based identifier shape for `CanonicalReference` and `MappingAssertion` records;
+8. identifier correctness: the `id` of a `CanonicalReference` joins its own three fields, and the UUID of a `MappingAssertion` matches its seed;
+9. citation profiles, where published: run bounds, locator spelling, and that each exception names a registered locator;
 10. `resolver_targets` entries: `access` values, BCP 47 syntax of `language`, and SPDX license IRI syntax of `license` when present ([§9](#9-embedded-resolver-targets)) — the bare SPDX identifier form is an authoring-time check, not a published-record validation concern;
 11. mapping `relation` values and the Work-IRI shape of `MappingAssertion.subject`;
 12. absence of forbidden full-text/apparatus/commentary content;
@@ -419,7 +452,6 @@ This standard relies on the following external standards. Each is normative wher
 | URIs                                 | [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986)                                                   |
 | IRIs                                 | [RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)                                                   |
 | UUIDs                                | [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562)                                                   |
-| Unicode normalization (NFC)          | [Unicode Standard Annex #15](https://www.unicode.org/reports/tr15/)                                  |
 | Regular expression dialect           | [ECMA-262](https://262.ecma-international.org/) §22.2                                                |
 | Versioning                           | [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html)                                                  |
 | Linked-data serialization            | [JSON-LD 1.1](https://www.w3.org/TR/json-ld11/)                                                      |
@@ -444,17 +476,17 @@ Build on the core registry by keeping these concerns in application, extension, 
 
 The following identifier schemes commonly satisfy [§10](#10-mappingassertion)'s "textual resource" rule and are useful values for `MappingAssertion.target.identifier`. Treat this table as implementation guidance: the authoritative rule is still whether the IRI identifies a textual resource. The `conforms_to` column gives a representative scheme IRI; any dereferenceable IRI that identifies the same specification is equally valid.
 
-| Scheme   | Example identifier                                | Example `conforms_to`                                         |
-| -------- | ------------------------------------------------- | ------------------------------------------------------------- |
-| TextRefs | `https://textrefs.org/id/ref/988e0b39-…`          | `https://textrefs.org/`                                       |
-| CTS URN  | `urn:cts:greekLit:tlg0031.tlg004:3.16`            | `https://cite-architecture.github.io/`                        |
-| DTS      | `https://dts.example/api/collection?id=urn:cts:…` | `https://distributed-text-services.github.io/specifications/` |
-| DOI      | `https://doi.org/10.5281/zenodo.7702622`          | `https://www.doi.org/`                                        |
-| ARK      | `https://n2t.net/ark:/12148/btv1b8451636f`        | `https://arks.org/`                                           |
-| Handle   | `https://hdl.handle.net/1887/4531`                | `https://www.handle.net/`                                     |
-| PURL     | `https://purl.org/dc/terms/`                      | `https://purl.archive.org/`                                   |
-| URN:NBN  | `urn:nbn:de:bvb:12-bsb00012345-2`                 | `https://nbn-resolving.org/`                                  |
-| Wikidata | `https://www.wikidata.org/entity/Q42`             | `https://www.wikidata.org/`                                   |
+| Scheme   | Example identifier                                          | Example `conforms_to`                                         |
+| -------- | ----------------------------------------------------------- | ------------------------------------------------------------- |
+| TextRefs | `https://textrefs.org/id/ref/plato.republic:stephanus:514a` | `https://textrefs.org/`                                       |
+| CTS URN  | `urn:cts:greekLit:tlg0031.tlg004:3.16`                      | `https://cite-architecture.github.io/`                        |
+| DTS      | `https://dts.example/api/collection?id=urn:cts:…`           | `https://distributed-text-services.github.io/specifications/` |
+| DOI      | `https://doi.org/10.5281/zenodo.7702622`                    | `https://www.doi.org/`                                        |
+| ARK      | `https://n2t.net/ark:/12148/btv1b8451636f`                  | `https://arks.org/`                                           |
+| Handle   | `https://hdl.handle.net/1887/4531`                          | `https://www.handle.net/`                                     |
+| PURL     | `https://purl.org/dc/terms/`                                | `https://purl.archive.org/`                                   |
+| URN:NBN  | `urn:nbn:de:bvb:12-bsb00012345-2`                           | `https://nbn-resolving.org/`                                  |
+| Wikidata | `https://www.wikidata.org/entity/Q42`                       | `https://www.wikidata.org/`                                   |
 
 TextRefs keeps mappings focused on textual resources. Identifiers of agents, organisations, instruments, or non-textual datasets (e.g. ROR, ORCID, ISNI) belong in external authority systems reached through mapped textual resources, not in `MappingAssertion.target`.
 

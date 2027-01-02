@@ -57,7 +57,7 @@ When a passage is rejected, the finder names the numbering the work actually use
 
 A resolved reference shows, in this order:
 
-- **the work and the passage**, in words — never a UUID as the label;
+- **the work and the passage**, in words — never an identifier as the label;
 - **where to read it**: the registered editions, with their language and whether access is open;
 - **how to cite it**: a formatted citation, and the canonical link;
 - **the registry record** itself, folded away until you ask for it — work key, citation system, status, and the HTML and JSON-LD records.

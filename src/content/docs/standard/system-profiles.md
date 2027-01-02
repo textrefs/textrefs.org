@@ -8,10 +8,12 @@ sidebar:
 
 Citation-system profiles constrain locator syntax through regular expressions and, where needed, additional documented validation rules. A pull request that adds or changes a citation system MUST include the full profile record.
 
+A citation-system profile defines how a locator looks. A [citation profile](/get-started/url-layout/#find-a-reference-by-its-locator) lists which locators one work has under that system.
+
 ## Required profile fields
 
 - `id`: persistent system URI.
-- `key`: flat stable key used for deterministic UUID seeds.
+- `key`: flat stable key. It is part of every reference identifier.
 - `type`: `CitationSystem`.
 - `preferred_label`: human-readable label.
 - `description`: prose description of the citation tradition and its canonical locator form.
@@ -21,14 +23,14 @@ See [Specification §7](/standard/specification/#7-citationsystem) for the full 
 
 ## Canonical locator form
 
-Every profile defines exactly one canonical spelling for each reference point. Profiles MUST follow the flat key and locator Unicode rules in [Identifier syntax](/standard/identifier-syntax/). Along two ASCII axes the profile MUST take an explicit position:
+Every profile defines exactly one canonical spelling for each reference point. Profiles MUST follow the flat key and locator spelling rules in [Identifier syntax](/standard/identifier-syntax/). Along two ASCII axes the profile MUST take an explicit position:
 
 1. **Digit sequences.** The profile MUST state whether leading zeros are permitted in numeric components. Unless the citation tradition itself uses them, leading zeros MUST be forbidden.
 2. **Letter case.** The profile MUST declare the canonical case of letter components. Locators are matched case-sensitively against that declared casing; case variants are non-canonical spellings.
 
-A profile MAY add further locator rules for punctuation, whitespace, allowed scripts, or non-regex-checkable constraints (such as a pinned book vocabulary). Regex-checkable constraints — including the two axes above — SHOULD be encoded in `locator_regex`; other constraints MUST be documented in `description`. The machine-actionable contract is the flat key and `locator_regex`.
+A profile MAY add further locator rules for punctuation or non-regex-checkable constraints (such as a pinned book vocabulary). Regex-checkable constraints — including the two axes above — SHOULD be encoded in `locator_regex`; other constraints MUST be documented in `description`. The machine-actionable contract is the flat key and `locator_regex`.
 
-Because the canonical locator seeds the deterministic reference UUID, alternative spellings of the same reference point (`John.3.16` vs `john.3.16`, `514a1` vs `514a01`) would mint distinct permanent identities. Validators MUST reject non-canonical spellings; they MUST NOT fold them into the canonical form. The enumerated reference data in the registry is the authority on which locators are canonical and attested; `locator_regex` is the machine-checkable floor beneath it.
+Because the canonical locator is part of the reference identifier, alternative spellings of the same reference point (`John.3.16` vs `john.3.16`, `514a1` vs `514a01`) would mint distinct permanent identities. Validators MUST reject non-canonical spellings; they MUST NOT fold them into the canonical form. The enumerated reference data in the registry is the authority on which locators are canonical and attested; `locator_regex` is the machine-checkable floor beneath it.
 
 ## Seed profiles
 

@@ -1,10 +1,8 @@
-// Adds the citation, the COinS span and the aliases to a reference page. All
-// three follow from the JSON-LD sibling and the Work record, so the static page
+// Adds the citation and the COinS span to a reference page. Both follow from the JSON-LD sibling and the Work record, so the static page
 // does not repeat them. Without JavaScript the page still states the identity
 // of the reference and links its resolver targets.
 import type { Work, CanonicalReference } from '../../standard/schema/index.js';
 import { formatChicago, toCOinS, toCSL } from '../lib/citation.ts';
-import { referenceAliases } from '../lib/reference-extras.ts';
 
 async function load<T>(url: string): Promise<T> {
 	const response = await fetch(url);
@@ -46,19 +44,6 @@ async function addExtras(slot: HTMLElement): Promise<void> {
 		el('h2', {}, 'Cite this reference'),
 		el('blockquote', { className: 'cite-text' }, ...citation),
 		el('span', { className: 'Z3988', hidden: true, title: toCOinS(csl) }),
-		el('h2', {}, 'Aliases'),
-		el(
-			'ul',
-			{ className: 'reg-list' },
-			...referenceAliases(ref, work).map((alias) => {
-				const { href } = new URL(`/cite/${alias}/`, ref.id);
-				return el(
-					'li',
-					{},
-					el('a', { href }, el('code', { className: 'reg-iri' }, href)),
-				);
-			}),
-		),
 	);
 	// Zotero reads a page once, at load. This event asks it to read again.
 	document.dispatchEvent(new Event('ZoteroItemUpdated', { bubbles: true }));

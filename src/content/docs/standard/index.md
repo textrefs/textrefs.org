@@ -28,11 +28,11 @@ flowchart LR
 ## Read the standard
 
 - **[Specification](/standard/specification/)** — the normative document: object model, conformance, validation, and the conformance boundary.
-- **[Identifier syntax](/standard/identifier-syntax/)** — deterministic UUID v5 generation, namespace, and serialization rules.
+- **[Identifier syntax](/standard/identifier-syntax/)** — how identifiers are built, split, and spelled.
 - **[Citation-system profiles](/standard/system-profiles/)** — how citation systems constrain locators, with the seed Bekker and Stephanus profiles.
 - **[JSON-LD context](/standard/json-ld/)** — the context mapping TextRefs records onto SKOS, PROV-O, Dublin Core, and schema.org, plus the dereferenceable [TextRefs ontology](/ontology/).
 - **[Versioning & data packaging](/standard/versioning/)** — how the spec and the monthly registry exports are versioned and packaged.
 
 ## Cite this spec
 
-These pages are the working authority for the standard while `v0.1.0-draft` is being settled. The `v1` JSON-LD context is served at `https://textrefs.org/contexts/v1.jsonld`. `v0.1.0` is being prepared as the first citable baseline, cut from this working draft.
+These pages are the working authority for the standard while `v0.2.0-draft` is being settled. The `v1` JSON-LD context is served at `https://textrefs.org/contexts/v1.jsonld`. `v0.1.0` is the first citable baseline. `v0.2.0` is in preparation, and it is not compatible with `v0.1.0`.

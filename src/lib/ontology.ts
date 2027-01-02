@@ -1,7 +1,7 @@
 export const ONTOLOGY_IRI = 'https://textrefs.org/ontology';
 export const ONTOLOGY_NAMESPACE = `${ONTOLOGY_IRI}#`;
 /** Kept in lockstep with `package.json`; asserted by `jsonld.test.ts`. */
-export const ONTOLOGY_VERSION = '0.1.0';
+export const ONTOLOGY_VERSION = '0.2.0';
 
 export interface OntologyTerm {
 	localName: string;
@@ -80,7 +80,7 @@ export const ONTOLOGY_TERMS: OntologyTerm[] = [
 		kind: 'DatatypeProperty',
 		label: 'preferred citation-system key',
 		comment:
-			'The flat TextRefs key of the citation system a work uses for its bare citation aliases and default presentation.',
+			'The flat TextRefs key of the citation system a work uses for its default presentation.',
 		domain: [`${ONTOLOGY_NAMESPACE}Work`],
 		range: ['http://www.w3.org/2000/01/rdf-schema#Literal'],
 	},

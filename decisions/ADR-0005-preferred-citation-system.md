@@ -1,6 +1,6 @@
 # ADR-0005: Preferred citation system and qualified `/cite/` aliases
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0008
 - **Date:** 2026-08-04
 - **Deciders:** @maehr, @stephenhart8
 - **Tags:** spec, data-model

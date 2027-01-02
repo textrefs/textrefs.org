@@ -29,7 +29,7 @@ For a citation such as "Plato, _Republic_ 514a", a registry contributor or parse
 1. Identify the work: `plato.republic`.
 2. Identify the citation system: `stephanus`.
 3. Normalize the locator according to that citation system: `514a`.
-4. Mint the `CanonicalReference` ID from the tuple `work_key`, `citation_system_key`, and `locator`.
+4. Join the work key, the citation system key and the locator with colons: `plato.republic:stephanus:514a`.
 
 The result is a TextRefs URI for the cited point itself. Once the record is `active`, that URI stays stable even when:
 
@@ -40,11 +40,11 @@ The result is a TextRefs URI for the cited point itself. Once the record is `act
 
 ## Example: Plato, Republic 514a
 
-The identity is the Stephanus reference, not any one Greek text, translation, or platform page. The compiled registry record for [`plato.republic` `514a`](/id/ref/dc799d4b-9b17-5d76-85aa-dfd001c5321d/) is:
+The identity is the Stephanus reference, not any one Greek text, translation, or platform page. The compiled registry record for [`plato.republic` `514a`](/id/ref/plato.republic:stephanus:514a/) is:
 
 ```json
 {
-  "id": "https://textrefs.org/id/ref/dc799d4b-9b17-5d76-85aa-dfd001c5321d",
+  "id": "https://textrefs.org/id/ref/plato.republic:stephanus:514a",
   "type": "CanonicalReference",
   "work_key": "plato.republic",
   "citation_system_key": "stephanus",
@@ -67,11 +67,11 @@ The identity is the Stephanus reference, not any one Greek text, translation, or
 }
 ```
 
-When reading locations exist, the registry embeds them on the reference itself, one entry per provider or translation. For example, the compiled registry record for [`new-testament` `John.3.16`](/id/ref/b6438d55-f3f2-5fc7-ab40-4f582f8774c3/) contains resolver targets to STEP Bible and Deutsche Bibelgesellschaft:
+When reading locations exist, the registry embeds them on the reference itself, one entry per provider or translation. For example, the compiled registry record for [`new-testament` `John.3.16`](/id/ref/new-testament:bible-book-chapter-verse:John.3.16/) contains resolver targets to STEP Bible and Deutsche Bibelgesellschaft:
 
 ```json
 {
-  "id": "https://textrefs.org/id/ref/b6438d55-f3f2-5fc7-ab40-4f582f8774c3",
+  "id": "https://textrefs.org/id/ref/new-testament:bible-book-chapter-verse:John.3.16",
   "type": "CanonicalReference",
   "work_key": "new-testament",
   "citation_system_key": "bible-book-chapter-verse",
@@ -125,7 +125,7 @@ Adding a resolver target adds one entry to `resolver_targets`. Adding a Wikidata
 
 ## Example: John.3.16
 
-For a heavily translated work, many locations can share one reference identity. The current data-backed example is [`new-testament` `John.3.16`](/id/ref/b6438d55-f3f2-5fc7-ab40-4f582f8774c3/):
+For a heavily translated work, many locations can share one reference identity. The current data-backed example is [`new-testament` `John.3.16`](/id/ref/new-testament:bible-book-chapter-verse:John.3.16/):
 
 ```json
 {

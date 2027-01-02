@@ -142,15 +142,6 @@ ul.reg-list > li {
 ul.reg-list > li:last-child {
 	border-bottom: 0;
 }
-.reg-lang-group + .reg-lang-group {
-	margin-top: 1rem;
-}
-.reg-lang-label {
-	font-weight: 600;
-	font-size: 0.9rem;
-	color: var(--fg-muted);
-	margin-bottom: 0.25rem;
-}
 .reg-empty {
 	color: var(--fg-muted);
 	font-style: italic;

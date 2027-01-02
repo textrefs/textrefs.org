@@ -5,6 +5,8 @@ This directory is the future home of the standalone `textrefs/standard` repo. It
 ## What lives here
 
 - `schema/` — Zod schemas for every registry object type. Per the specification (§14), **the Zod schemas are the implementation source of truth**; the published JSON Schema is generated from them.
+- `iri.ts` — how each identifier is built and split.
+- `resolve.ts` — how a citation profile becomes references: membership, resolver targets, and the record. It has no file access and no Zod, so the browser can load it.
 
 ## What will move here at split time
 

@@ -9,12 +9,13 @@ import {
 	normalizeLabel,
 	parseQuery,
 	rankWorks,
-	resolveInIndex,
+	resolveInProfiles,
 	type FindSystem,
 	type FindWork,
 	type Interpretation,
 } from './find.js';
-import { buildWorkAliasIndexes } from './alias-index.js';
+import { compressLocators } from '../../standard/resolve.js';
+import type { WorkProfiles } from '../../standard/schema/citation-profile.js';
 import { fixtureRegistry } from './registry.fixture.js';
 
 // A trimmed copy of the real registry. The locator regexes are verbatim from
@@ -106,6 +107,25 @@ const works: FindWork[] = [
 		person('Wittgenstein', 'Ludwig'),
 	),
 ];
+
+/** The profile document of a work under one system. */
+const profiles = (
+	work_key: string,
+	systemKey: string,
+	locators: string[],
+): WorkProfiles => ({
+	work_key,
+	preferred_citation_system_key: systemKey,
+	profiles: {
+		[systemKey]: {
+			status: 'draft',
+			created: '2026-01-01',
+			modified: '2026-01-01',
+			...compressLocators(locators),
+			exceptions: {},
+		},
+	},
+});
 
 const find = (query: string, over: FindWork[] = works): Interpretation =>
 	interpret(query, over, systems);
@@ -299,12 +319,7 @@ test('a Stephanus work does not accept a bare integer locator', () => {
 	const result = find('Republic 327');
 	assert.equal(result.kind, 'resolvable');
 
-	const index = {
-		work_key: 'plato.republic',
-		preferred_citation_system_key: 'stephanus',
-		refs: { stephanus: { '327a': 'cecef712-e8cf-5878-9d48-419f7d185a56' } },
-	};
-	const resolution = resolveInIndex(index, '327', systems);
+	const resolution = resolveInProfiles(republicProfiles, '327', systems);
 	assert.equal(resolution.kind, 'locator-invalid');
 	if (resolution.kind !== 'locator-invalid') return;
 	assert.deepEqual(resolution.workSystems, ['stephanus']);
@@ -327,7 +342,7 @@ test('an OSIS book code survives parsing as one token', () => {
 	assert.equal(parsed.locatorIsWellFormed, true);
 });
 
-test('locator case and dots are preserved verbatim (ADR-0002)', () => {
+test('locator case and dots are preserved verbatim (ADR-0008)', () => {
 	const result = find('Tanakh 1Sam.1.1');
 	assert.equal(result.kind, 'resolvable');
 	assert.equal(result.kind === 'resolvable' && result.locator, '1Sam.1.1');
@@ -503,32 +518,26 @@ test('acceptsLocator rejects a system whose regex does not compile', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Stage two: the alias index decides identity
+// Stage two: the citation profiles decide identity
 // ---------------------------------------------------------------------------
 
-const republicIndex = {
-	work_key: 'plato.republic',
-	preferred_citation_system_key: 'stephanus',
-	refs: {
-		stephanus: {
-			'327a': 'cecef712-e8cf-5878-9d48-419f7d185a56',
-			'514a': 'dc799d4b-9b17-5d76-85aa-dfd001c5321d',
-		},
-	},
-};
+const republicProfiles = profiles('plato.republic', 'stephanus', [
+	'327a',
+	'514a',
+]);
 
-test('a locator present under one system resolves to its UUID', () => {
-	const resolution = resolveInIndex(republicIndex, '514a', systems);
+test('a locator present under one system resolves to its identifier', () => {
+	const resolution = resolveInProfiles(republicProfiles, '514a', systems);
 	assert.equal(resolution.kind, 'resolved');
 	if (resolution.kind !== 'resolved') return;
-	assert.equal(resolution.uuid, 'dc799d4b-9b17-5d76-85aa-dfd001c5321d');
+	assert.equal(resolution.key, 'plato.republic:stephanus:514a');
 	assert.equal(resolution.systemKey, 'stephanus');
 });
 
-test('a well-formed locator absent from the index is not invented (ADR-0002)', () => {
+test('a well-formed locator absent from the profile is not invented (ADR-0008)', () => {
 	// "999e" is a valid Stephanus string but Republic ends at 621d. There is no
-	// near miss and no fallback: identity comes from the index or not at all.
-	const resolution = resolveInIndex(republicIndex, '999e', systems);
+	// near miss and no fallback: identity comes from the profile or not at all.
+	const resolution = resolveInProfiles(republicProfiles, '999e', systems);
 	assert.equal(resolution.kind, 'not-in-registry');
 	if (resolution.kind !== 'not-in-registry') return;
 	assert.deepEqual(resolution.validUnder, ['stephanus']);
@@ -536,23 +545,20 @@ test('a well-formed locator absent from the index is not invented (ADR-0002)', (
 
 test('lookup is exact, never case folded', () => {
 	assert.notEqual(
-		resolveInIndex(republicIndex, '514A', systems).kind,
+		resolveInProfiles(republicProfiles, '514A', systems).kind,
 		'resolved',
 	);
 });
 
 test('a locator spelled __proto__ cannot reach the prototype', () => {
-	const resolution = resolveInIndex(republicIndex, '__proto__', systems);
+	const resolution = resolveInProfiles(republicProfiles, '__proto__', systems);
 	assert.notEqual(resolution.kind, 'resolved');
 });
 
 test('one locator under two systems is ambiguous, not picked (ADR-0005)', () => {
 	// The build fixture declares a work under two citation systems that both
 	// carry locator "1"; the same string denotes a different passage in each.
-	const [index] = buildWorkAliasIndexes(
-		fixtureRegistry.works,
-		fixtureRegistry.references,
-	);
+	const [doc] = fixtureRegistry.profiles;
 	const fixtureSystems: FindSystem[] = fixtureRegistry.systems.map((s) => ({
 		key: s.key,
 		preferred_label: s.preferred_label,
@@ -560,27 +566,20 @@ test('one locator under two systems is ambiguous, not picked (ADR-0005)', () => 
 		locator_regex: s.locator_regex,
 	}));
 
-	const resolution = resolveInIndex(index, '1', fixtureSystems);
+	const resolution = resolveInProfiles(doc, '1', fixtureSystems);
 	assert.equal(resolution.kind, 'ambiguous-system');
 	if (resolution.kind !== 'ambiguous-system') return;
-	assert.equal(resolution.options.length, 2);
-	// The work's preferred system leads the list.
-	assert.equal(
-		resolution.options[0].systemKey,
-		index.preferred_citation_system_key,
-	);
-	// Two systems, two identities.
-	assert.notEqual(resolution.options[0].uuid, resolution.options[1].uuid);
+	// Two systems, two identities, and the preferred system leads the list.
+	assert.deepEqual(resolution.options, [
+		{ systemKey: 'fixture-section', key: 'fixture.work:fixture-section:1' },
+		{ systemKey: 'fixture-alternate', key: 'fixture.work:fixture-alternate:1' },
+	]);
 });
 
-test('a work with no references reports the locator as unusable', () => {
-	const empty = {
-		work_key: 'empty.work',
-		preferred_citation_system_key: 'stephanus',
-		refs: {},
-	};
-	const resolution = resolveInIndex(empty, '514a', systems);
-	assert.equal(resolution.kind, 'locator-invalid');
-	if (resolution.kind !== 'locator-invalid') return;
-	assert.deepEqual(resolution.workSystems, []);
+test('a work with no references still names its citation system', () => {
+	const empty = profiles('empty.work', 'stephanus', []);
+	const resolution = resolveInProfiles(empty, '514a', systems);
+	assert.equal(resolution.kind, 'not-in-registry');
+	if (resolution.kind !== 'not-in-registry') return;
+	assert.deepEqual(resolution.validUnder, ['stephanus']);
 });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AdminMetadata, FlatKey, Iri, IsoDate, LanguageTag } from './common.js';
+import { isCanonicalLocator, refIri } from '../iri.js';
 
 export const ResolverTargetEntry = z.object({
 	url: Iri,
@@ -18,15 +19,28 @@ export const CanonicalReferenceBase = AdminMetadata.extend({
 	id: z
 		.string()
 		.regex(
-			/^https:\/\/textrefs\.org\/id\/ref\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+			/^https:\/\/textrefs\.org\/id\/ref\/[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*:(?!.*\.(?:json)?$)[A-Za-z0-9][A-Za-z0-9._:-]*$/,
 		),
 	type: z.literal('CanonicalReference'),
 	work_key: FlatKey,
 	citation_system_key: FlatKey,
-	locator: z.string().min(1),
+	locator: z
+		.string()
+		.refine(isCanonicalLocator, 'non-canonical locator spelling (ADR-0008)'),
 	resolver_targets: z.array(ResolverTargetEntry).default([]),
 });
 
-export const CanonicalReference = CanonicalReferenceBase;
+export const CanonicalReference = CanonicalReferenceBase.superRefine(
+	(r, ctx) => {
+		if (r.id !== refIri(r.work_key, r.citation_system_key, r.locator)) {
+			ctx.addIssue({
+				code: 'custom',
+				message:
+					'id MUST be https://textrefs.org/id/ref/{work_key}:{citation_system_key}:{locator}',
+				path: ['id'],
+			});
+		}
+	},
+);
 
 export type CanonicalReference = z.infer<typeof CanonicalReference>;

@@ -29,13 +29,13 @@ Four record types carry the model: `Work`, `CitationSystem`, `CanonicalReference
 - [Mappings and resolver targets](/get-started/mappings-and-resolver-targets/) — how to model external identifiers, reading URLs, and canonical-citation candidates.
 - [Authoring registry data](/get-started/authoring/) — the contributor YAML format and the `npm run build:data` pipeline.
 - [Related standards and systems](/get-started/related-systems/) — how TextRefs relates to identifier schemes, text APIs, bibliographic models, edition and annotation standards, digital surrogates, and reading platforms.
-- [URL layout](/get-started/url-layout/) — how `/id/`, `/reg/`, `/cite/`, and `/api/` fit together.
-- [The standard](/standard/) — the normative specification text (`v0.1.0-draft`).
+- [URL layout](/get-started/url-layout/) — how `/id/`, `/reg/`, and `/api/` fit together.
+- [The standard](/standard/) — the normative specification text (`v0.2.0-draft`).
 - [The association](/association/) — the non-profit behind TextRefs, its statutes, and the open board search.
 
 ## Live examples
 
 - [`/id/work/dhammapada/`](/id/work/dhammapada/) — Dhammapada with three real resolver entries across two providers (SuttaCentral in Pali and English, ancient-buddhist-texts.net).
 - [`/id/work/plato.republic/`](/id/work/plato.republic/) — Plato's _Republic_ with Stephanus pagination.
-- [`/cite/plato.republic/514a`](/cite/plato.republic/514a) — a short alias that redirects to the canonical reference URL. The qualified form, [`/cite/plato.republic/stephanus/514a`](/cite/plato.republic/stephanus/514a), resolves to the same page.
+- [`/id/ref/plato.republic:stephanus:514a/`](/id/ref/plato.republic:stephanus:514a/) — one passage of the _Republic_, with the editions that carry it.
 - [`/reg/`](/reg/) — the registry browser.

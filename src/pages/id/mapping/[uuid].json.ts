@@ -1,11 +1,11 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { loadMappings, uuidOf } from '../../../lib/registry.ts';
+import { loadMappings, keyOf } from '../../../lib/registry.ts';
 
 const CONTEXT = 'https://textrefs.org/contexts/v1.jsonld';
 
 export const getStaticPaths: GetStaticPaths = () => {
 	return loadMappings().map((mapping) => ({
-		params: { uuid: uuidOf(mapping.id) },
+		params: { uuid: keyOf(mapping.id) },
 		props: { mapping },
 	}));
 };

@@ -31,13 +31,10 @@ const DESCRIPTIONS: Record<string, string> = {
 		'One CanonicalReference record per line: a single point in a work under one citation system, with its resolver targets.',
 	mappings:
 		'One MappingAssertion record per line: a link from a work to an identifier in another system.',
-	aliases:
-		'The whole alias table as one JSON object. A key is a /cite/ alias path or an external identifier IRI; a value is the canonical IRI it resolves to.',
 };
 
 const PARSE_HINTS: Record<string, string> = {
 	jsonl: 'Read line by line. Each line is one JSON object.',
-	json: 'Read as one JSON document.',
 };
 ---
 
@@ -45,7 +42,7 @@ const PARSE_HINTS: Record<string, string> = {
 	frontmatter={{
 		title: 'Bulk downloads',
 		description:
-			'Every TextRefs record in one file: newline-delimited JSON dumps, the alias table, and a Frictionless data package with a byte count and a sha256 hash per file.',
+			'Every TextRefs record in one file: newline-delimited JSON dumps and a Frictionless data package with a byte count and a sha256 hash per file.',
 		template: 'doc',
 		tableOfContents: false,
 		banner: UNSTABLE_BANNER,
@@ -103,7 +100,7 @@ const PARSE_HINTS: Record<string, string> = {
 						</a>
 					</th>
 					<td>
-						The manifest for the five files above: the byte count and the{' '}
+						The manifest for the four files above: the byte count and the{' '}
 						<code>sha256</code> hash of each, plus the registry version and the
 						licence. Read as one JSON document.
 					</td>
@@ -128,7 +125,7 @@ shasum -a 256 references.jsonl.gz
 curl -s https://textrefs.org/dump/datapackage.json | jq -r '.resources[] | select(.path == "references.jsonl.gz") | .hash'</code></pre>
 
 	<p>
-		The six files above are registry data, and carry the{' '}
+		The five files above are registry data, and carry the{' '}
 		<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>{' '}
 		dedication that <code>datapackage.json</code> declares, as all TextRefs
 		registry data does. This page is not one of them: the site code that renders

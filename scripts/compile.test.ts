@@ -1,19 +1,12 @@
-// Compiler coverage for the alias grammar and status dependency rules
-// introduced by ADR-0005, on top of ADR-0004's two-state lifecycle.
+// Compiler coverage for the preferred citation system and the status dependency
+// rules introduced by ADR-0005, on top of ADR-0004's two-state lifecycle.
 //
 // Each case builds a throwaway registry directory and compiles it, so the tests
 // exercise the real YAML → record path (source validation included) rather than
 // a hand-written CompiledRegistry.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-	mkdtempSync,
-	mkdirSync,
-	writeFileSync,
-	readFileSync,
-	readdirSync,
-	rmSync,
-} from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { v5 as uuidv5 } from 'uuid';
@@ -21,8 +14,6 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import {
 	compileRegistry,
-	citeRedirectHtml,
-	writeCiteRedirects,
 	dumpResources,
 	resourceBytes,
 	describeResource,
@@ -94,7 +85,7 @@ const twoSystems = {
 	'fallback-section': system('fallback-section'),
 };
 
-test('a work under two systems mints one bare and two qualified aliases', () => {
+test('a work under two systems yields two identities and two profiles', () => {
 	const reg = compileFixture({
 		systems: twoSystems,
 		works: {
@@ -124,19 +115,42 @@ additional_systems:
 		'the same locator under two systems is two identities',
 	);
 
-	// Qualified for both, bare only for the preferred system.
-	assert.equal(reg.aliases['test.work/primary-section/5'], primary.id);
-	assert.equal(reg.aliases['test.work/fallback-section/5'], fallback.id);
-	assert.equal(reg.aliases['test.work/5'], primary.id);
-
-	const workAliases = Object.keys(reg.aliases).filter((a) =>
-		a.startsWith('test.work/'),
+	assert.deepEqual(
+		[primary.id, fallback.id],
+		[
+			'https://textrefs.org/id/ref/test.work:primary-section:5',
+			'https://textrefs.org/id/ref/test.work:fallback-section:5',
+		],
 	);
-	assert.deepEqual(workAliases.sort(), [
-		'test.work/5',
-		'test.work/fallback-section/5',
-		'test.work/primary-section/5',
+
+	const inherited = {
+		created: '2026-01-01',
+		modified: '2026-01-01',
+		runs: [],
+		locators: ['5'],
+		exceptions: {},
+	};
+	assert.deepEqual(reg.profiles, [
+		{
+			work_key: 'test.work',
+			preferred_citation_system_key: 'primary-section',
+			profiles: {
+				'primary-section': { status: 'active', ...inherited },
+				'fallback-section': { status: 'draft', ...inherited },
+			},
+		},
 	]);
+});
+
+test('a work without references still has a profile for its system', () => {
+	const reg = compileFixture({
+		systems: twoSystems,
+		works: {
+			'test.work': `${workHeader()}\ncitation_system: primary-section\n`,
+		},
+	});
+	const profile = reg.profiles[0].profiles['primary-section'];
+	assert.deepEqual([profile.runs, profile.locators], [[], []]);
 });
 
 test('declaring the same citation system twice is rejected at parse time', (t) => {
@@ -161,9 +175,7 @@ additional_systems:
 // A key is the whole identity of a work or a citation system. Two files
 // claiming one used to pass: the systems Map kept the last file read and
 // dropped the other, and works had no check at all — so the second work would
-// mint the same reference UUIDs as the first, because ADR-0002 seeds them on
-// `(work_key, citation_system_key, locator)`. `setAlias` cannot catch that,
-// since both files produce the same alias target.
+// mint the same reference identifiers as the first.
 
 test('two files declaring one citation system key fail the build', (t) => {
 	const message = expectCompileError(t, {
@@ -195,7 +207,7 @@ references:
 	assert.match(message, /work key "test.work" is declared twice/);
 });
 
-test('a locator containing "/" is rejected before any alias is minted', (t) => {
+test('a locator that an identifier cannot carry is rejected', (t) => {
 	const message = expectCompileError(t, {
 		systems: {
 			'slashed-section': system(
@@ -212,7 +224,7 @@ references:
 `,
 		},
 	});
-	assert.match(message, /alias grammar/);
+	assert.match(message, /cannot be part of an identifier/);
 });
 
 test('references_range joins every multi-part kind with the system separator', () => {
@@ -241,7 +253,7 @@ references_range:
 	for (const kind of ['book_line', 'book_chapter', 'chapter_verse']) {
 		const range = `{ kind: ${kind}, counts: [2, 1] }`;
 		assert.deepEqual(expand(':', range), ['1:1', '1:2', '2:1']);
-		// The default keeps every locator, and so every reference UUID, as it was.
+		// The default keeps every locator, and so every identifier, as it was.
 		assert.deepEqual(expand(undefined, range), ['1.1', '1.2', '2.1']);
 	}
 	const verse = '{ kind: book_chapter_verse, book: Alpha, counts: [2] }';
@@ -490,7 +502,7 @@ references:
 	assert.equal(claimants.length, 2);
 });
 
-// An alternative label is not a UUID seed input (ADR-0002), so editing one
+// An alternative label is not part of an identifier (ADR-0008), so editing one
 // must leave every minted identifier where it was.
 test('alternative labels never move a reference identifier', () => {
 	const withLabels = compileFixture(workWithLabels(['TW']));
@@ -647,6 +659,21 @@ mappings:
 	assert.equal(work.isReferencedBy, undefined);
 	// The reified assertions survive; only the projection drops them.
 	assert.equal(reg.mappings.length, 2);
+});
+
+test('two works cannot claim one external identifier', (t) => {
+	const files = workWithMappings();
+	const message = expectCompileError(t, {
+		...files,
+		works: {
+			...files.works,
+			'other.work': files.works['test.work'].replace(
+				'key: test.work',
+				'key: other.work',
+			),
+		},
+	});
+	assert.match(message, /is claimed by both/);
 });
 
 test('mapping IRIs are deterministic from [subject, relation, target]', () => {
@@ -956,57 +983,18 @@ test('regular grandfathered tags parse and irregular ones do not', () => {
 
 // --- Dump resources (#84) -------------------------------------------------
 
-// `workWithMappings` gives an alias table with both kinds of entry: `/cite/`
-// aliases targeting reference IRIs, and external identifiers targeting the work
-// IRI.
 const dumped = () => dumpResources(compileFixture(workWithMappings()));
 
-const aliasSpec = (specs: ReturnType<typeof dumpResources>) => {
-	const spec = specs.find((s) => s.name === 'aliases');
-	assert.ok(spec, 'the dump carries an alias resource');
-	return spec;
-};
-
-test('the dump carries the alias table beside the four JSONL resources', () => {
-	const specs = dumped();
+test('the dump carries the four JSONL resources', () => {
 	assert.deepEqual(
-		specs.map((s) => s.name),
-		['works', 'citation-systems', 'references', 'mappings', 'aliases'],
+		dumped().map((s) => s.filename),
+		[
+			'works.jsonl',
+			'citation-systems.jsonl',
+			'references.jsonl.gz',
+			'mappings.jsonl',
+		],
 	);
-	const spec = aliasSpec(specs);
-	assert.equal(spec.filename, 'aliases.json.gz');
-	assert.equal(spec.format, 'json');
-	assert.equal(spec.mediatype, 'application/json');
-});
-
-test('the alias resource body is the whole alias table', () => {
-	const reg = compileFixture(workWithMappings());
-	const spec = aliasSpec(dumpResources(reg));
-	const table = JSON.parse(spec.body) as Record<string, string>;
-	assert.deepEqual(table, reg.aliases);
-	// A `/cite/` alias resolves to a reference; an external identifier resolves
-	// to the work. A `://` in the key marks the second kind.
-	assert.match(
-		table['test.work/primary-section/5'],
-		/^https:\/\/textrefs\.org\/id\/ref\//,
-	);
-	assert.equal(
-		table['https://www.wikidata.org/entity/Q1'],
-		'https://textrefs.org/id/work/test.work',
-	);
-});
-
-test('alias keys are sorted, so the body does not depend on visit order', () => {
-	const keys = Object.keys(JSON.parse(aliasSpec(dumped()).body));
-	assert.ok(keys.length > 1);
-	assert.deepEqual(keys, [...keys].sort());
-});
-
-test('the alias body is minified and newline-terminated', () => {
-	const body = aliasSpec(dumped()).body;
-	assert.equal(body.split('\n').length, 2);
-	assert.ok(body.startsWith('{"'));
-	assert.ok(body.endsWith('}\n'));
 });
 
 test('every descriptor states the bytes and sha256 of the published file', () => {
@@ -1026,7 +1014,7 @@ test('a .gz resource says so, and unzips to its body', () => {
 	const specs = dumped();
 	assert.deepEqual(
 		specs.filter((s) => s.compression === 'gz').map((s) => s.name),
-		['references', 'aliases'],
+		['references'],
 	);
 	for (const spec of specs) {
 		const gz = spec.filename.endsWith('.gz');
@@ -1071,7 +1059,7 @@ test('packageVersion drops a leading v and leaves the rest alone', () => {
 	assert.equal(packageVersion('v1.2.3-rc.1'), '1.2.3-rc.1');
 });
 
-test('the JSONL bodies are unchanged by the alias-resource refactor', () => {
+test('a JSONL body is one record per line', () => {
 	const reg = compileFixture(workWithMappings());
 	const specs = dumpResources(reg);
 	const bodyOf = (name: string) => specs.find((s) => s.name === name)?.body;
@@ -1089,109 +1077,4 @@ test('the JSONL bodies are unchanged by the alias-resource refactor', () => {
 			?.body,
 		'',
 	);
-});
-
-// `/cite/` redirects. The pages are written here rather than rendered by Astro
-// (see `writeCiteRedirects`), so `npm run build:fast` never exercises them and
-// these tests are the only cover the writer has.
-
-test('a redirect page carries the target, a title, a lang and nothing else', () => {
-	const html = citeRedirectHtml('/id/ref/uuid/', false);
-	assert.equal(
-		html,
-		'<!doctype html><html lang="en"><meta charset="utf-8">' +
-			'<title>Redirecting</title>' +
-			'<meta http-equiv="refresh" content="0;url=/id/ref/uuid/">' +
-			'<link rel="canonical" href="/id/ref/uuid/">' +
-			'<p>Redirecting to <a href="/id/ref/uuid/">the record</a>.',
-	);
-});
-
-test('the redirect page stays small, because there are 172,794 of them', () => {
-	// A UUID target is the longest form the compiler writes.
-	const html = citeRedirectHtml(
-		'/id/ref/dc799d4b-9b17-5d76-85aa-dfd001c5321d/',
-		true,
-	);
-	assert.ok(
-		Buffer.byteLength(html) <= 410,
-		`redirect page grew to ${Buffer.byteLength(html)} bytes`,
-	);
-});
-
-test('only the alias of a draft record carries noindex', () => {
-	assert.ok(!citeRedirectHtml('/id/ref/uuid/', false).includes('noindex'));
-	assert.ok(
-		citeRedirectHtml('/id/ref/uuid/', true).includes(
-			'<meta name="robots" content="noindex">',
-		),
-	);
-});
-
-test('every /cite/ alias gets a page, and no external identifier does', () => {
-	const reg = compileFixture(
-		workWithMappings(`
-additional_systems:
-  - citation_system: fallback-section
-    references:
-      - '5'
-`),
-	);
-	const root = mkdtempSync(join(tmpdir(), 'textrefs-cite-'));
-	try {
-		const written = writeCiteRedirects(reg, root);
-
-		// Three alias paths, and two mapping identifiers that are not routes.
-		assert.equal(written, 3);
-		assert.deepEqual(readdirSync(root), ['test.work']);
-
-		const page = (alias: string) =>
-			readFileSync(join(root, alias, 'index.html'), 'utf-8');
-		const primary = reg.aliases['test.work/primary-section/5'];
-		assert.equal(page('test.work/5'), page('test.work/primary-section/5'));
-		assert.ok(page('test.work/5').includes(`content="0;url=/id/ref/`));
-		assert.ok(page('test.work/5').includes(primary.split('/').pop() ?? ''));
-		assert.notEqual(
-			page('test.work/fallback-section/5'),
-			page('test.work/primary-section/5'),
-		);
-	} finally {
-		rmSync(root, { recursive: true, force: true });
-	}
-});
-
-test('a draft reference gets a noindex redirect, an active one does not', () => {
-	const draft = compileFixture({
-		systems: twoSystems,
-		works: {
-			'test.work': `${workHeader('draft')}
-citation_system: primary-section
-references:
-  - '5'
-`,
-		},
-	});
-	const active = compileFixture({
-		systems: twoSystems,
-		works: {
-			'test.work': `${workHeader()}
-citation_system: primary-section
-references:
-  - '5'
-`,
-		},
-	});
-
-	const pageFor = (reg: CompiledRegistry) => {
-		const root = mkdtempSync(join(tmpdir(), 'textrefs-cite-'));
-		try {
-			writeCiteRedirects(reg, root);
-			return readFileSync(join(root, 'test.work', '5', 'index.html'), 'utf-8');
-		} finally {
-			rmSync(root, { recursive: true, force: true });
-		}
-	};
-
-	assert.ok(pageFor(draft).includes('noindex'));
-	assert.ok(!pageFor(active).includes('noindex'));
 });

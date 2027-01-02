@@ -16,139 +16,33 @@ import {
 	CitationSystem,
 	CanonicalReference,
 	MappingAssertion,
+	WorkProfiles,
 } from '../standard/schema/index.js';
 import type { ResolverTargetEntry } from '../standard/schema/canonical-reference.js';
+import type { CitationProfile } from '../standard/schema/citation-profile.js';
+import { workIri, systemIri, mappingIri } from '../standard/iri.js';
 import {
-	workIri,
-	systemIri,
-	refIri,
-	mappingIri,
-	iriToLocal,
-} from '../standard/iri.js';
-import { isDraft } from '../src/lib/record-status.js';
+	assertValidLocator,
+	buildReference,
+	buildResolverEntry,
+	compressLocators,
+	deriveLocatorVars,
+	expandRange,
+} from '../standard/resolve.js';
 import {
 	parseSource,
 	SystemSource,
 	WorkSource,
 	type MappingSource,
-	type ReferenceRangeSource as ReferenceRange,
 	type ReferenceSource,
-	type ResolverEntrySource as ResolverEntry,
-	SPDX_IDS,
 	type SystemBlockSource,
 } from './source-schema.js';
 
-// Specification §9: a published `license` is the canonical SPDX IRI, and the
-// authored SPDX id is the part after this prefix. `spdxLicenseLabel` in
-// `src/lib/license.ts` reverses this to render the id, so both sides import the
-// one constant rather than repeating the string.
-export const SPDX_LICENSE_BASE = 'https://spdx.org/licenses/';
-
-const REFERENCE_NS = 'b1a3670e-2ac7-544c-a1b9-396e0dc193f7';
 const MAPPING_NS = 'f16bb214-4241-549d-ad41-7b011f02befb';
 
 const projectRoot = resolve(process.cwd());
 const dataRoot = join(projectRoot, 'data');
 const distRoot = join(projectRoot, 'dist');
-
-// `sep` is the citation system's `separator`. It joins the parts of a multi-part
-// locator; `bekker` and `stephanus` have no separator between theirs.
-function expandRange(range: ReferenceRange, sep: string): string[] {
-	switch (range.kind) {
-		case 'integer': {
-			const out: string[] = [];
-			for (let i = range.from; i <= range.to; i++) out.push(String(i));
-			return out;
-		}
-		case 'book_line': {
-			const out: string[] = [];
-			for (let b = 1; b <= range.counts.length; b++) {
-				const lines = range.counts[b - 1];
-				for (let l = 1; l <= lines; l++) out.push(`${b}${sep}${l}`);
-			}
-			return out;
-		}
-		case 'book_chapter': {
-			const out: string[] = [];
-			for (let b = 1; b <= range.counts.length; b++) {
-				const chapters = range.counts[b - 1];
-				for (let c = 1; c <= chapters; c++) out.push(`${b}${sep}${c}`);
-			}
-			return out;
-		}
-		case 'book_chapter_verse': {
-			const out: string[] = [];
-			for (let ch = 1; ch <= range.counts.length; ch++) {
-				const verses = range.counts[ch - 1];
-				for (let v = 1; v <= verses; v++)
-					out.push([range.book, ch, v].join(sep));
-			}
-			return out;
-		}
-		case 'chapter_verse': {
-			const out: string[] = [];
-			for (let ch = 1; ch <= range.counts.length; ch++) {
-				const verses = range.counts[ch - 1];
-				for (let v = 1; v <= verses; v++) out.push(`${ch}${sep}${v}`);
-			}
-			return out;
-		}
-		case 'bekker': {
-			const out: string[] = [];
-			const seen = new Set<string>();
-			for (const [from, to] of range.page_ranges) {
-				for (let p = from; p <= to; p++) {
-					for (const col of ['a', 'b']) {
-						for (let l = 1; l <= range.lines_per_column; l++) {
-							const loc = `${p}${col}${l}`;
-							if (!seen.has(loc)) {
-								seen.add(loc);
-								out.push(loc);
-							}
-						}
-					}
-				}
-			}
-			return out;
-		}
-		case 'stephanus': {
-			const sections = range.sections ?? ['a', 'b', 'c', 'd', 'e'];
-			const out: string[] = [];
-			for (let p = range.page_range[0]; p <= range.page_range[1]; p++) {
-				for (const s of sections) out.push(`${p}${s}`);
-			}
-			return out;
-		}
-	}
-}
-
-const ROMAN_NUMERALS: Array<[number, string]> = [
-	[1000, 'M'],
-	[900, 'CM'],
-	[500, 'D'],
-	[400, 'CD'],
-	[100, 'C'],
-	[90, 'XC'],
-	[50, 'L'],
-	[40, 'XL'],
-	[10, 'X'],
-	[9, 'IX'],
-	[5, 'V'],
-	[4, 'IV'],
-	[1, 'I'],
-];
-
-function toRoman(n: number): string {
-	let out = '';
-	let v = n;
-	for (const [value, sym] of ROMAN_NUMERALS) {
-		while (v >= value) {
-			out += sym;
-			v -= value;
-		}
-	}
-	return out;
-}
 
 function listYaml(dir: string): string[] {
 	if (!existsSync(dir)) return [];
@@ -156,191 +50,6 @@ function listYaml(dir: string): string[] {
 		.filter((n) => n.endsWith('.yaml'))
 		.map((n) => join(dir, n))
 		.sort();
-}
-
-function deriveLocatorVars(
-	locator: string,
-	system: SystemSource,
-): Record<string, string> {
-	const re = new RegExp(system.locator_regex);
-	const m = locator.match(re);
-	// Null-prototype: variable names come from named capture groups and their
-	// values from locators, both author-controlled. On a plain object a name
-	// like `constructor` or `toString` would resolve up the prototype chain and
-	// expand into a URL instead of being treated as absent.
-	const vars: Record<string, string> = Object.create(null);
-	if (m?.groups) {
-		for (const [k, v] of Object.entries(m.groups)) {
-			if (v === undefined) continue;
-			vars[k] = v;
-			if (/^\d+$/.test(v)) {
-				vars[`${k}02`] = v.padStart(2, '0');
-				vars[`${k}03`] = v.padStart(3, '0');
-				vars[`${k}04`] = v.padStart(4, '0');
-				const n = Number(v);
-				if (n >= 1 && n <= 3999) vars[`${k}Roman`] = toRoman(n);
-			}
-		}
-		// `verseGlobal`: cumulative verse index across chapters. Emitted only
-		// when the system declares per-chapter sizes and the locator has both
-		// `chapter` and `verse` numeric groups. Used by resolvers (e.g.
-		// palikanon.com) whose anchors use a single 1..N counter.
-		const chStr = vars.chapter;
-		const vsStr = vars.verse;
-		if (
-			system.chapter_sizes &&
-			chStr !== undefined &&
-			vsStr !== undefined &&
-			/^\d+$/.test(chStr) &&
-			/^\d+$/.test(vsStr)
-		) {
-			const ch = Number(chStr);
-			const vs = Number(vsStr);
-			if (ch >= 1 && ch <= system.chapter_sizes.length) {
-				let offset = 0;
-				for (let i = 0; i < ch - 1; i++) offset += system.chapter_sizes[i];
-				vars.verseGlobal = String(offset + vs);
-			}
-		}
-	}
-	return vars;
-}
-
-function assertValidLocator(locator: string, system: SystemSource): void {
-	if (!new RegExp(system.locator_regex).test(locator)) {
-		throw new Error(
-			`${system.key}: locator "${locator}" does not match locator_regex`,
-		);
-	}
-	// The `/cite/` alias grammar distinguishes `{work}/{locator}` from
-	// `{work}/{system}/{locator}` by segment count alone (ADR-0005). Flat keys
-	// already exclude `/`; locators must too, or the two forms become
-	// ambiguous. Checked before any alias is minted.
-	if (locator.includes('/')) {
-		throw new Error(
-			`${system.key}: locator "${locator}" contains "/", which the /cite/ alias grammar cannot represent`,
-		);
-	}
-}
-
-function expandTemplate(
-	tpl: string,
-	vars: Record<string, string>,
-): string | null {
-	let missing = false;
-	const out = tpl.replace(
-		/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g,
-		(_, name: string) => {
-			if (vars[name] === undefined) {
-				missing = true;
-				return '';
-			}
-			return vars[name];
-		},
-	);
-	return missing ? null : out;
-}
-
-/**
- * Bind a resolver's `vars` on top of the locator-derived variables. Each entry
- * translates one canonical value into the provider's own spelling — OSIS `John`
- * into die-bibel.de's USFM `JHN`. A source value with no entry in the map is
- * treated exactly like a missing template variable: the caller skips the
- * resolver for this reference and warns, so a hole in a book table shows up in
- * the build output instead of silently emitting a wrong URL.
- */
-function applyResolverVars(
-	resolver: ResolverEntry,
-	vars: Record<string, string>,
-): Record<string, string> | null {
-	if (!resolver.vars) return vars;
-	const out: Record<string, string> = Object.assign(Object.create(null), vars);
-	for (const [name, spec] of Object.entries(resolver.vars)) {
-		if (Object.hasOwn(vars, name)) {
-			throw new Error(
-				`resolver var "${name}" shadows a locator-derived variable; give the mapped value its own name`,
-			);
-		}
-		const source = vars[spec.from];
-		if (source === undefined) return null;
-		// `map` is parsed YAML, so own-property only: a locator value of
-		// `toString` must miss the map, not inherit Object.prototype's method.
-		if (!Object.hasOwn(spec.map, source)) return null;
-		out[name] = spec.map[source];
-	}
-	return out;
-}
-
-function buildResolverEntry(
-	resolver: ResolverEntry,
-	locatorVars: Record<string, string>,
-): ResolverTargetEntry | null {
-	const vars = applyResolverVars(resolver, locatorVars);
-	if (!vars) return null;
-	let url: string | null = null;
-	if (resolver.url) {
-		url = expandTemplate(resolver.url, vars);
-	} else if (resolver.url_by) {
-		const byVars = Object.keys(resolver.url_by);
-		if (byVars.length !== 1) return null;
-		const byVar = byVars[0];
-		const key = vars[byVar];
-		if (key === undefined) return null;
-		const byMap = resolver.url_by[byVar];
-		url = Object.hasOwn(byMap, key) ? (byMap[key] ?? null) : null;
-	}
-	if (!url) return null;
-	if (resolver.license !== undefined && !SPDX_IDS.has(resolver.license)) {
-		// Unreachable via authored YAML — ResolverEntrySource rejects it at
-		// parse time. Kept so a future caller that skips the parser cannot
-		// drop a licence statement silently.
-		throw new Error(
-			`license "${resolver.license}" is not an SPDX id (record the provider's rights statement in license_url)`,
-		);
-	}
-	// TypeScript checks every field name and value below, rather than deferring
-	// a typo to `safeParse`. The assignment order is the published key order,
-	// and therefore the byte order of the JSONL dump: do not reorder these
-	// lines.
-	//
-	// Assignment rather than one object literal of conditional spreads. The
-	// literal reads better, but each `...(cond && { k: v })` allocates a
-	// throwaway object, and this runs 172k times per compile — measured at 3x
-	// the cost of the assignments for no gain, since the type below checks
-	// these just as well.
-	//
-	// `Pick<…, 'url'>` keeps `url` required, so dropping it from the initialiser
-	// is a compile error. `access` cannot be covered the same way: it is
-	// required too, but it is assigned fifth to hold the key order, and
-	// TypeScript does not let a narrowed property satisfy a required one — no
-	// arrangement of guards makes the object assignable without the cast. So
-	// the cast asserts exactly one thing, that `access` was assigned. It is
-	// assigned unconditionally three lines down, and `CanonicalReference`
-	// rejects the record on the first reference if that ever stops being true.
-	const entry: Pick<ResolverTargetEntry, 'url'> & Partial<ResolverTargetEntry> =
-		{ url };
-	if (resolver.language !== undefined) entry.language = resolver.language;
-	if (resolver.edition !== undefined) entry.edition = resolver.edition;
-	if (resolver.provider !== undefined) entry.provider = resolver.provider;
-	entry.access = resolver.access ?? 'unknown';
-	// Emit the canonical SPDX IRI so dcterms:license has a single IRI-typed
-	// range in the JSON-LD output.
-	if (resolver.license !== undefined)
-		entry.license = `${SPDX_LICENSE_BASE}${resolver.license}`;
-	if (resolver.license_url !== undefined)
-		entry.license_url = resolver.license_url;
-	if (resolver.last_checked !== undefined)
-		entry.last_checked = resolver.last_checked;
-	return entry as ResolverTargetEntry;
-}
-
-function referenceUuid(
-	workKey: string,
-	systemKey: string,
-	locator: string,
-): string {
-	const seed = [workKey, systemKey, locator].join('\n');
-	return uuidv5(seed, REFERENCE_NS);
 }
 
 function mappingUuid(
@@ -393,40 +102,28 @@ function parseRecord<S extends ZodType>(
 	throw new Error(`invalid ${kind}: ${id}`);
 }
 
-function setAlias(
-	aliases: Record<string, string>,
-	alias: string,
-	target: string,
-): void {
-	const existing = aliases[alias];
-	if (existing !== undefined && existing !== target) {
-		throw new Error(
-			`alias "${alias}" points to both ${existing} and ${target}`,
-		);
-	}
-	aliases[alias] = target;
-}
-
 /**
  * Emit every `CanonicalReference` for one work under one citation system, and
- * mint its aliases (ADR-0005): a qualified `{work}/{system}/{locator}` for
- * every reference, plus the bare `{work}/{locator}` when this block is the
- * work's preferred citation system. Returns the number of skipped resolver
- * entries.
+ * the citation profile that describes them (ADR-0009). Also returns the number
+ * of skipped resolver entries.
  */
 function emitBlockReferences(opts: {
 	workKey: string;
 	block: SystemBlockSource;
 	system: SystemSource;
-	status: string;
+	status: CitationProfile['status'];
 	created: string;
 	modified: string;
-	isPreferred: boolean;
 	outReferences: CanonicalReference[];
-	aliases: Record<string, string>;
-}): number {
-	const { workKey, block, system, isPreferred, outReferences, aliases } = opts;
+}): { profile: CitationProfile; warnings: number } {
+	const { workKey, block, system, outReferences } = opts;
 	const systemKey = system.key;
+	const inherited = {
+		status: opts.status,
+		created: opts.created,
+		modified: opts.modified,
+		exceptions: {},
+	};
 	let warnings = 0;
 
 	const expandedRefs: ReferenceSource[] = (
@@ -466,41 +163,32 @@ function emitBlockReferences(opts: {
 			if (entry) targets.push(entry);
 			else warnings++;
 		}
-		const uuid = referenceUuid(workKey, systemKey, locator);
-		const record = {
-			id: refIri(uuid),
-			type: 'CanonicalReference' as const,
-			work_key: workKey,
-			citation_system_key: systemKey,
-			locator,
-			resolver_targets: targets,
-			status: opts.status,
-			created: opts.created,
-			modified: opts.modified,
-		};
 		outReferences.push(
 			parseRecord(
 				CanonicalReference,
-				record,
+				buildReference(workKey, systemKey, locator, inherited, targets),
 				'reference',
 				'ref',
-				`${workKey}/${systemKey}/${locator}`,
+				`${workKey}:${systemKey}:${locator}`,
 			),
 		);
-		// Qualified alias: always. Keyed by the same tuple that seeds the UUID,
-		// so it can never collide.
-		setAlias(aliases, `${workKey}/${systemKey}/${locator}`, record.id);
-		// Bare alias: only for the preferred system. At most one block per work
-		// is preferred, so this cannot collide either.
-		if (isPreferred) setAlias(aliases, `${workKey}/${locator}`, record.id);
 	}
 
-	return warnings;
+	const { status, created, modified, exceptions } = inherited;
+	return {
+		profile: {
+			status,
+			created,
+			modified,
+			...compressLocators([...seenLocators]),
+			exceptions,
+		},
+		warnings,
+	};
 }
 
 /**
- * Emit one work's reified `MappingAssertion` records, and the lookup alias each
- * one earns.
+ * Emit one work's reified `MappingAssertion` records.
  *
  * Separate from the `alternateOf` / `isReferencedBy` projection onto the Work:
  * that projection drops retired assertions (#45), because an edge carries no
@@ -511,7 +199,7 @@ function emitMappings(
 	src: WorkSource,
 	thisWorkIri: string,
 	outMappings: MappingAssertion[],
-	aliases: Record<string, string>,
+	workByIdentifier: Map<string, string>,
 ): void {
 	for (const mapping of src.mappings ?? []) {
 		const uuid = mappingUuid(thisWorkIri, mapping.relation, mapping.identifier);
@@ -534,18 +222,22 @@ function emitMappings(
 		outMappings.push(
 			parseRecord(MappingAssertion, record, 'mapping', 'mapping', uuid),
 		);
-		// Deliberate under ADR-0006: an `isReferencedBy` target (a page
-		// *about* the work) stays a lookup alias for it. The alias table is
-		// a lookup convenience, not an identity claim.
-		setAlias(aliases, mapping.identifier, thisWorkIri);
+		// One external identifier names one work. Two works that claim the same one
+		// is an authoring error, whatever the relation.
+		const claimant = workByIdentifier.get(mapping.identifier);
+		if (claimant !== undefined && claimant !== thisWorkIri) {
+			throw new Error(
+				`mapping identifier "${mapping.identifier}" is claimed by both ${claimant} and ${thisWorkIri}`,
+			);
+		}
+		workByIdentifier.set(mapping.identifier, thisWorkIri);
 	}
 }
 
 /**
  * A work's citation system blocks: the preferred one first, then any fallback
  * systems. Each block is emitted against its own citation system, resolvers,
- * and status, and only the first mints the bare `/cite/{work}/{locator}` alias
- * (ADR-0005).
+ * and status (ADR-0005).
  */
 function systemBlocksOf(
 	src: WorkSource,
@@ -573,7 +265,8 @@ export interface CompiledRegistry {
 	systems: CitationSystem[];
 	references: CanonicalReference[];
 	mappings: MappingAssertion[];
-	aliases: Record<string, string>;
+	/** One document per work, in the order of `works`. */
+	profiles: WorkProfiles[];
 	warnings: number;
 }
 
@@ -606,7 +299,8 @@ export function compileRegistry(dataRootOverride?: string): CompiledRegistry {
 	const outSystems: CitationSystem[] = [];
 	const outReferences: CanonicalReference[] = [];
 	const outMappings: MappingAssertion[] = [];
-	const aliases: Record<string, string> = {};
+	const outProfiles: WorkProfiles[] = [];
+	const workByIdentifier = new Map<string, string>();
 	let warnings = 0;
 
 	for (const [key, src] of [...systems].sort(([a], [b]) =>
@@ -629,11 +323,9 @@ export function compileRegistry(dataRootOverride?: string): CompiledRegistry {
 		);
 	}
 
-	// Two work files claiming one key is never a merge. ADR-0002 seeds every
-	// reference UUID on `(work_key, citation_system_key, locator)`, so the
-	// second file would not just duplicate the Work record — it would mint the
-	// same reference identifiers as the first, and `setAlias` cannot see it
-	// because both files produce the same alias target.
+	// Two work files claiming one key is never a merge. The work key is part of
+	// every reference identifier (ADR-0008), so the second file would mint the
+	// same reference identifiers as the first.
 	const workFileByKey = new Map<string, string>();
 
 	for (const file of workFiles) {
@@ -677,7 +369,7 @@ export function compileRegistry(dataRootOverride?: string): CompiledRegistry {
 				? { alternative_labels: src.work.alternative_labels }
 				: {}),
 			// The top-level `citation_system:` block is the preferred one
-			// (ADR-0005); it is what mints the bare `/cite/{work}/{locator}` alias.
+			// (ADR-0005).
 			preferred_citation_system_key: systemKey,
 			status: src.work.status,
 			created: src.work.created,
@@ -692,8 +384,9 @@ export function compileRegistry(dataRootOverride?: string): CompiledRegistry {
 		};
 		outWorks.push(parseRecord(Work, workRecord, 'work', 'work', workKey));
 
-		emitMappings(src, thisWorkIri, outMappings, aliases);
+		emitMappings(src, thisWorkIri, outMappings, workByIdentifier);
 
+		const profiles: Record<string, CitationProfile> = {};
 		for (const { block, isPreferred } of systemBlocksOf(src)) {
 			const system = systems.get(block.citation_system);
 			if (!system) {
@@ -701,7 +394,7 @@ export function compileRegistry(dataRootOverride?: string): CompiledRegistry {
 					`${basename(file)}: references unknown citation_system "${block.citation_system}"`,
 				);
 			}
-			warnings += emitBlockReferences({
+			const emitted = emitBlockReferences({
 				workKey,
 				block,
 				system,
@@ -713,15 +406,31 @@ export function compileRegistry(dataRootOverride?: string): CompiledRegistry {
 					block.reference_status ?? (isPreferred ? src.work.status : 'draft'),
 				created: src.work.created,
 				modified: src.work.modified,
-				isPreferred,
 				outReferences,
-				aliases,
 			});
+			warnings += emitted.warnings;
+			profiles[system.key] = emitted.profile;
 		}
+		outProfiles.push(
+			parseRecord(
+				WorkProfiles,
+				{
+					work_key: workKey,
+					preferred_citation_system_key: systemKey,
+					profiles,
+				},
+				'citation profile',
+				'profile',
+				workKey,
+			),
+		);
 	}
 
 	outWorks.sort((a, b) => a.key.localeCompare(b.key));
-	outReferences.sort((a, b) => a.id.localeCompare(b.id));
+	outProfiles.sort((a, b) => a.work_key.localeCompare(b.work_key));
+	// By code unit: an identifier is ASCII, and the order of the published dump
+	// must not depend on the ICU build of the host.
+	outReferences.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 	outMappings.sort((a, b) => a.id.localeCompare(b.id));
 
 	enforceRegistryInvariants({
@@ -736,7 +445,7 @@ export function compileRegistry(dataRootOverride?: string): CompiledRegistry {
 		systems: outSystems,
 		references: outReferences,
 		mappings: outMappings,
-		aliases,
+		profiles: outProfiles,
 		warnings,
 	};
 }
@@ -892,9 +601,7 @@ type ResourceSpec = {
 	/** Set for a file that is published gzipped. */
 	compression?: 'gz';
 	/**
-	 * The pre-serialised body, before compression. The dump is no longer
-	 * JSONL-only, so each resource carries its own text rather than a record
-	 * array.
+	 * The pre-serialised body, before compression.
 	 */
 	body: string;
 };
@@ -918,29 +625,7 @@ function jsonlBody(records: ReadonlyArray<unknown>): string {
 }
 
 /**
- * The complete alias table (#84). Two kinds of entry share it: a `/cite/` alias
- * targeting a reference IRI, and an external mapping identifier targeting a
- * work IRI. Values stay full IRIs so a consumer can tell the two apart; a `://`
- * in the key marks the second kind.
- *
- * Keys are sorted by code unit, so the body — and therefore its sha256 —
- * depends on the registry content alone, never on the order the compiler
- * happened to visit the work files in. No indentation: the body is ~17 MB.
- */
-function aliasBody(registry: CompiledRegistry): string {
-	return (
-		JSON.stringify(
-			Object.fromEntries(
-				Object.entries(registry.aliases).sort(([a], [b]) =>
-					a < b ? -1 : a > b ? 1 : 0,
-				),
-			),
-		) + '\n'
-	);
-}
-
-/**
- * The five `/dump/` resources, declared once, in descriptor order.
+ * The four `/dump/` resources, declared once, in descriptor order.
  *
  * `body` is a thunk rather than a string because the two consumers need
  * different halves of this list. `DUMP_MANIFEST` below is the file list alone,
@@ -948,9 +633,6 @@ function aliasBody(registry: CompiledRegistry): string {
  * there would serialise and hash ~90 MB that `scripts/compile.ts` then
  * serialises and hashes again. `dumpResources` is the same list with every
  * thunk called.
- *
- * Declaring the set twice is what this replaces: the manifest and the resource
- * builder each listed all five, and only a test kept them in step.
  */
 const DUMP_SPECS: ReadonlyArray<{
 	name: string;
@@ -958,9 +640,8 @@ const DUMP_SPECS: ReadonlyArray<{
 	format: string;
 	mediatype: string;
 	/**
-	 * The references and the aliases grow with every reference. Gzip takes them
-	 * from 116 MB to 13 MB at 121,015 references, and GitHub Pages limits the
-	 * whole site to 1 GB.
+	 * The references file is the only one that grows with every reference, and
+	 * GitHub Pages limits the whole site to 1 GB.
 	 */
 	compression?: 'gz';
 	body: (registry: CompiledRegistry) => string;
@@ -993,14 +674,6 @@ const DUMP_SPECS: ReadonlyArray<{
 		format: 'jsonl',
 		mediatype: 'application/x-ndjson',
 		body: (r) => jsonlBody(r.mappings),
-	},
-	{
-		name: 'aliases',
-		filename: 'aliases.json.gz',
-		format: 'json',
-		mediatype: 'application/json',
-		compression: 'gz',
-		body: aliasBody,
 	},
 ];
 
@@ -1093,89 +766,6 @@ export function datapackageDescriptor(
 /** The filename of the descriptor itself, which no resource entry describes. */
 export const DATAPACKAGE_FILENAME = 'datapackage.json';
 
-/**
- * One `/cite/` redirect page, in 370 bytes.
- *
- * Four things earn their place, and nothing else does. The refresh performs the
- * redirect, because GitHub Pages serves no `Location` header. The canonical
- * link states the target for a client that ignores the refresh. The title and
- * the `lang` attribute keep the page at the WCAG 2.2 AA baseline the site
- * holds everywhere else (SC 2.4.2 and SC 3.1.1). The paragraph gives a person
- * a link to follow when nothing redirects them.
- *
- * `<html>`, `<head>` and `<body>` are implied and left out. The target is
- * spelled twice, not three times: as the link text it added 44 bytes a page,
- * and the reader already has it in the address bar.
- *
- * `target` is always a site path that `iriToLocal` produced, so it holds a
- * record type and a flat key or a UUID, and it needs no escaping.
- *
- * ADR-0003: an alias of a draft record is `noindex`, exactly like the record it
- * redirects to.
- */
-export function citeRedirectHtml(target: string, noindex: boolean): string {
-	return (
-		'<!doctype html><html lang="en"><meta charset="utf-8">' +
-		'<title>Redirecting</title>' +
-		`<meta http-equiv="refresh" content="0;url=${target}">` +
-		`<link rel="canonical" href="${target}">` +
-		(noindex ? '<meta name="robots" content="noindex">' : '') +
-		`<p>Redirecting to <a href="${target}">the record</a>.`
-	);
-}
-
-/**
- * Write `dist/cite/{alias}/index.html` for every alias the compiler minted.
- *
- * These pages are output, not routes. Astro rendered 172,794 of them through
- * the full route pipeline to produce four tags each, and Pagefind then opened
- * every one of them to find no `data-pagefind-body`. Writing them here, after
- * `astro build`, costs a `writeFileSync` per alias and hides them from both.
- * `/dump/` already works this way.
- *
- * The alias table mixes two key kinds: a `/cite/` alias path, and an external
- * mapping identifier. Only the first is a route, and an identifier is an IRI,
- * so the `://` test that the Astro route applied still separates them.
- *
- * A draft target is `noindex`. The rule matches `draftRecordIris` in
- * `src/lib/sitemap.ts`, which keeps the same pages out of the sitemap.
- *
- * Returns the number of pages written. `citeRootOverride` exists for the tests,
- * like `dataRootOverride` on `compileRegistry`.
- */
-export function writeCiteRedirects(
-	registry: CompiledRegistry,
-	citeRootOverride?: string,
-): number {
-	const draft = new Set<string>();
-	for (const record of [
-		...registry.works,
-		...registry.systems,
-		...registry.references,
-		...registry.mappings,
-	]) {
-		if (isDraft(record.status)) draft.add(record.id);
-	}
-
-	const citeDir = citeRootOverride ?? join(distRoot, 'cite');
-	let written = 0;
-	for (const [alias, target] of Object.entries(registry.aliases)) {
-		if (alias.includes('://')) continue;
-		// An alias needs a directory of its own, because the URL it serves ends
-		// in a slash. `recursive` is what makes the call idempotent: the parent
-		// exists after the first sibling, and a bare alias may reuse a directory
-		// a qualified one already created.
-		const dir = join(citeDir, alias);
-		mkdirSync(dir, { recursive: true });
-		writeFileSync(
-			join(dir, 'index.html'),
-			citeRedirectHtml(iriToLocal(target), draft.has(target)),
-		);
-		written++;
-	}
-	return written;
-}
-
 function writeDump(registry: CompiledRegistry, version: string): void {
 	const dumpDir = join(distRoot, 'dump');
 	mkdirSync(dumpDir, { recursive: true });
@@ -1204,14 +794,13 @@ if (isCliEntry) {
 	const registry = compileRegistry();
 	const version = readPackageVersion();
 	writeDump(registry, version);
-	const redirects = writeCiteRedirects(registry);
 	const totalRecords =
 		registry.works.length +
 		registry.systems.length +
 		registry.references.length +
 		registry.mappings.length;
 	console.log(
-		`✓ compiled ${registry.systems.length} system(s), ${registry.works.length} work(s), ${registry.references.length} reference(s), ${registry.mappings.length} mapping(s); ${Object.keys(registry.aliases).length} alias(es), ${redirects} /cite/ redirect(s); ${totalRecords} records in dump`,
+		`✓ compiled ${registry.systems.length} system(s), ${registry.works.length} work(s), ${registry.references.length} reference(s), ${registry.mappings.length} mapping(s); ${totalRecords} records in dump`,
 	);
 	if (registry.warnings > 0) {
 		console.warn(

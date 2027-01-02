@@ -45,6 +45,8 @@ test('the union names all four record types', () => {
 		'CitationSystem',
 		'CanonicalReference',
 		'MappingAssertion',
+		// The profile document is described here, but it is not a record.
+		'WorkProfiles',
 	]);
 	assert.deepEqual(
 		doc.oneOf.map((branch) => branch.$ref),
@@ -147,4 +149,18 @@ test('a record with an unknown type matches no branch', () => {
 	const validate = validator();
 	const record = { ...fixtureRegistry.works[0], type: 'Manuscript' };
 	assert.equal(validate(record), false);
+});
+
+test('the identifier pattern accepts a reference key and rejects a UUID', () => {
+	const validate = validator();
+	const reference = structuredClone(fixtureRegistry.references[0]);
+	assert.ok(validate(reference));
+	for (const key of [
+		'dc799d4b-9b17-5d76-85aa-dfd001c5321d',
+		'fixture.work:fixture-section',
+		'fixture.work:fixture-section:1.json',
+	]) {
+		reference.id = `https://textrefs.org/id/ref/${key}`;
+		assert.equal(validate(reference), false, key);
+	}
 });

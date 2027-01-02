@@ -4,8 +4,6 @@ import {
 } from '../../scripts/compile.js';
 import { fixtureRegistry } from './registry.fixture.js';
 
-// Re-exported, not defined here: `scripts/compile.ts` writes the `/cite/`
-// redirects and needs it too, and it cannot import this module without a cycle.
 export { iriToLocal } from '../../standard/iri.js';
 
 // Astro loads `astro.config.mjs` in a module graph of its own, separate from
@@ -52,16 +50,13 @@ export function loadMappings() {
 	return registry().mappings;
 }
 
-export function loadAliases() {
-	return registry().aliases;
+export function loadProfiles() {
+	return registry().profiles;
 }
 
-export function uuidOf(iri: string): string {
+/** The last segment of a record IRI: a UUID, a flat key, or a reference key. */
+export function keyOf(iri: string): string {
 	return iri.split('/').pop() ?? iri;
-}
-
-export function workKeyOf(iri: string): string {
-	return iri.replace(/^https:\/\/textrefs\.org\/id\/work\//, '');
 }
 
 /**

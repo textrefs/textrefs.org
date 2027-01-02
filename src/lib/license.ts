@@ -1,4 +1,4 @@
-import { SPDX_LICENSE_BASE } from '../../scripts/compile.js';
+import { SPDX_LICENSE_BASE } from '../../standard/resolve.js';
 
 /**
  * The display label for a published `license` value.
