@@ -3,6 +3,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { v5 as uuidv5 } from 'uuid';
 import { compileRegistry, printIssues } from './compile.js';
+import {
+	isMigrated,
+	keyMigrationErrors,
+	KEY_MIGRATION,
+	migratedSystemKey,
+} from './key-migration.js';
 import { mappingIri } from '../standard/iri.js';
 import { hasLocator, indexProfile } from '../standard/resolve.js';
 import {
@@ -183,39 +189,12 @@ const FROZEN_REFERENCES = [
 	'wittgenstein.tractatus:tractatus-proposition:2.0231',
 ];
 
-// The approved key migration of ADR-0008. Registry CI runs this validator from
-// `staging`, so until the `data/` pin moves it accepts the registry before the
-// migration and after it, and nothing in between. Remove the old half with that
-// pin update; ADR-0008 keeps the table.
-const OLD_SYSTEM_KEYS = [
-	'bible-book-chapter-verse',
-	'integer-section',
-	'shakespeare-act-scene-line',
-];
-const NEW_SYSTEM_KEYS = ['folger', 'masoretic', 'nt-verse', 'section'];
-
-function migrateKey(reference: string): string {
-	return reference
-		.replace(/^(tanakh):bible-book-chapter-verse:/, '$1:masoretic:')
-		.replace(/^(new-testament):bible-book-chapter-verse:/, '$1:nt-verse:')
-		.replace(/^([^:]+):integer-section:/, '$1:section:')
-		.replace(/^([^:]+):shakespeare-act-scene-line:/, '$1:folger:');
-}
-
-const systemKeys = new Set(registry.systems.map((s) => s.key));
-const migrated = NEW_SYSTEM_KEYS.some((key) => systemKeys.has(key));
-for (const [keys, wanted] of [
-	[OLD_SYSTEM_KEYS, !migrated],
-	[NEW_SYSTEM_KEYS, migrated],
-] as const) {
-	for (const key of keys) {
-		checked++;
-		if (systemKeys.has(key) === wanted) continue;
-		console.error(
-			`✗ system/${key}: ${wanted ? 'missing' : 'still present'}; the key migration of ADR-0008 is partial`,
-		);
-		failed++;
-	}
+// Every work that ADR-0008 renames uses its approved key, before or after.
+const migrated = isMigrated(registry);
+checked += KEY_MIGRATION.flatMap((entry) => entry.works).length;
+for (const message of keyMigrationErrors(registry)) {
+	console.error(`✗ ${message}`);
+	failed++;
 }
 
 const FROZEN_MAPPING_IDS: ReadonlyArray<[string, string, string, string]> = [
@@ -236,7 +215,9 @@ const FROZEN_MAPPING_IDS: ReadonlyArray<[string, string, string, string]> = [
 const referenceIds = new Set(registry.references.map((r) => r.id));
 for (const frozen of FROZEN_REFERENCES) {
 	checked++;
-	const id = REF_BASE + (migrated ? migrateKey(frozen) : frozen);
+	const [work, system, ...locator] = frozen.split(':');
+	const key = migrated ? migratedSystemKey(work, system) : system;
+	const id = `${REF_BASE}${work}:${key}:${locator.join(':')}`;
 	if (referenceIds.has(id)) continue;
 	console.error(`✗ frozen ${id}: no longer in the registry`);
 	failed++;

@@ -58,6 +58,7 @@ Check the current limits of the plan before the test.
 ### Follow-up actions
 
 - [ ] Run the feasibility test and record the results here.
+- [ ] Test the redirect of encoded colons for HTML and JSON-LD URLs. Keep the colons of the locator. Version 0.2.0 needs this test before its release.
 - [ ] Choose the account and create the API token.
 - [ ] Replace the Pages workflow. Keep the GitHub Pages deployment until the new site is confirmed.
 

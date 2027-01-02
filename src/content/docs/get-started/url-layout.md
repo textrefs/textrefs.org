@@ -9,7 +9,7 @@ TextRefs uses three URL prefixes, each with one job. Together they make every re
 
 | Prefix  | Role           | What lives there                                                                                                                                                                                                                                                        |
 | ------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/id/`  | **Identifier** | The canonical URL of every record, persistent once the record is `active`. Each record is published twice: `/id/.../` (HTML) and a sibling `/id/....json` (JSON-LD).                                                                                                    |
+| `/id/`  | **Identifier** | The canonical identifier of every record, persistent once the record is `active`. Each record has two representations: an HTML page (add `/`) and JSON-LD (add `.json`).                                                                                                |
 | `/reg/` | **Browse**     | The human registry browser: filter works and citation systems, then browse paginated reference lists from work pages. Links into `/id/`. Also serves two JSON-LD collections and one citation profile document for each work, so a client can see which passages exist. |
 | `/api/` | **API docs**   | The OpenAPI document that describes the `/id/` URL contract, plus the JSON-LD `@context` at `/contexts/`.                                                                                                                                                               |
 
@@ -17,16 +17,18 @@ In one line:
 
 > **`/id/` is the registry. `/reg/` browses it. `/api/` documents it.**
 
-## One record, three URLs
+## One record, three prefixes
 
 Plato's _Republic_ 514a — the Stephanus passage where Socrates begins the Allegory of the Cave — is one canonical reference. Here is what each prefix gives you for it:
 
-- **Canonical identifier** — the URL you cite, link from a paper, or paste into a tool:
+- **Canonical identifier** — the URL you cite, link from a paper, or paste into a tool. It has no trailing slash and no suffix, and it is the `id` of the record:
+  - `https://textrefs.org/id/ref/plato.republic:stephanus:514a`
+- **Representations** — the two documents that the registry publishes for that identifier:
   - `https://textrefs.org/id/ref/plato.republic:stephanus:514a/` (HTML for browsers)
   - `https://textrefs.org/id/ref/plato.republic:stephanus:514a.json` (JSON-LD for machines)
 - **Browseable index** — the registry's human entry point, where readers find works, citation systems, and (via the work page) every reference:
   - `https://textrefs.org/reg/`
-- **Machine contract** — the OpenAPI that describes how `/id/` behaves, so a client knows it can append `.json` to any canonical URL:
+- **Machine contract** — the OpenAPI that describes how `/id/` behaves, so a client knows it can append `.json` to any identifier:
   - `https://textrefs.org/api/`
 
 ## How machine clients discover the JSON
@@ -41,7 +43,7 @@ There is no `Accept`-header content negotiation. Every HTML record page advertis
 />
 ```
 
-A client either reads that `<link>` tag, or appends `.json` to the canonical URL. The JSON payload carries the JSON-LD `@context` at [`/contexts/v1.jsonld`](/contexts/v1.jsonld) and is valid JSON-LD by content.
+A client either reads that `<link>` tag, or appends `.json` to the identifier. Do not append it to the HTML URL: `…:514a/.json` does not exist. The JSON payload carries the JSON-LD `@context` at [`/contexts/v1.jsonld`](/contexts/v1.jsonld) and is valid JSON-LD by content.
 
 This mirrors how arxiv.org publishes each paper at `/abs/{id}` and `/pdf/{id}` — two stable URLs, two representations, no negotiation needed.
 

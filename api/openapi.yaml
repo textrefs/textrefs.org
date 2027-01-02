@@ -11,8 +11,8 @@ info:
 
     There is **no** `Accept`-header content negotiation. Clients either
     follow the `<link rel="alternate" type="application/ld+json" href="…json">`
-    advertised in the HTML head, or simply append `.json` to the canonical
-    URL. JSON bodies carry the JSON-LD `@context` at
+    advertised in the HTML head, or append `.json` to the identifier, which
+    has no trailing slash. JSON bodies carry the JSON-LD `@context` at
     [`/contexts/v1.jsonld`](https://textrefs.org/contexts/v1.jsonld); the
     Zod schemas in
     [`standard/schema/`](https://github.com/textrefs/textrefs.org/tree/main/standard/schema)
