@@ -31,16 +31,14 @@ const COPY: Record<string, { label: string; body: string; tone: string }> = {
 const entry = maturity ? COPY[maturity] : undefined;
 ---
 
-{
-	entry && (
-		<aside class:list={['mat-banner', `mat-banner-${entry.tone}`]} role="note">
-			<p class="mat-banner-label">
-				<strong>{entry.label}</strong>
-			</p>
-			<p>{entry.body}</p>
-		</aside>
-	)
-}
+{entry && (
+	<aside class:list={['mat-banner', `mat-banner-${entry.tone}`]} role="note">
+		<p class="mat-banner-label">
+			<strong>{entry.label}</strong>
+		</p>
+		<p>{entry.body}</p>
+	</aside>
+)}
 
 <style>
 	.mat-banner {

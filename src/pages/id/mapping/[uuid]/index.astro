@@ -55,7 +55,9 @@ const jsonHref = `/id/mapping/${uuidOf(mapping.id)}.json`;
 		<span class="reg-tag">MappingAssertion</span>{' '}
 		<span class="reg-tag">{mapping.status}</span>{' '}
 		<code class="reg-iri">{mapping.id}</code>{' '}
-		<a href={jsonHref} class="reg-json">JSON</a>
+		<a href={jsonHref} class="reg-json">
+			JSON
+		</a>
 	</p>
 
 	<Tombstone status={mapping.status} supersededBy={mapping.superseded_by} />
@@ -63,15 +65,13 @@ const jsonHref = `/id/mapping/${uuidOf(mapping.id)}.json`;
 	<ul class="reg-list">
 		<li>
 			Subject:{' '}
-			{
-				subjectWork ? (
-					<a href={`/id/work/${subjectWork.key}/`}>
-						{subjectWork.preferred_label}
-					</a>
-				) : (
-					<code>{mapping.subject}</code>
-				)
-			}
+			{subjectWork ? (
+				<a href={`/id/work/${subjectWork.key}/`}>
+					{subjectWork.preferred_label}
+				</a>
+			) : (
+				<code>{mapping.subject}</code>
+			)}
 			<br />
 			<code class="reg-iri">{mapping.subject}</code>
 		</li>

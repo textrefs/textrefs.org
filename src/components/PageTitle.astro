@@ -7,4 +7,6 @@ const maturity = entry?.data?.maturity;
 ---
 
 {maturity && <MaturityBanner maturity={maturity} />}
-<Default {...Astro.props}><slot /></Default>
+<Default {...Astro.props}>
+	<slot />
+</Default>

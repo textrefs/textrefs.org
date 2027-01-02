@@ -134,44 +134,44 @@ const alternativeLabels = work.alternative_labels ?? [];
 >
 	<p class="reg-sub">
 		<span class="reg-tag">Work</span>{' '}
-		<span class="reg-tag" data-pagefind-meta="status">{work.status}</span>{' '}
+		<span class="reg-tag" data-pagefind-meta="status">
+			{work.status}
+		</span>{' '}
 		<code class="reg-iri">{work.id}</code>{' '}
-		<a href={jsonHref} class="reg-json">JSON</a>
+		<a href={jsonHref} class="reg-json">
+			JSON
+		</a>
 	</p>
 
 	<Tombstone status={work.status} supersededBy={work.superseded_by} />
 
-	{
-		alternativeLabels.length > 0 && (
-			<Fragment>
-				<h2>Alternative labels ({alternativeLabels.length})</h2>
-				<ul class="reg-list">
-					{alternativeLabels.map((label) => (
-						<li>{label}</li>
-					))}
-				</ul>
-			</Fragment>
-		)
-	}
-
-	<h2>Citation systems</h2>
-	{
-		systems.length === 0 ? (
-			<p class="reg-empty">No citation systems registered for this work yet.</p>
-		) : (
+	{alternativeLabels.length > 0 && (
+		<Fragment>
+			<h2>Alternative labels ({alternativeLabels.length})</h2>
 			<ul class="reg-list">
-				{systems.map((s) => (
-					<li>
-						<a href={`/id/system/${s.key}/`}>{s.preferred_label}</a>{' '}
-						<code class="reg-iri">{s.key}</code>{' '}
-						{s.key === work.preferred_citation_system_key && (
-							<span class="reg-tag">preferred</span>
-						)}
-					</li>
+				{alternativeLabels.map((label) => (
+					<li>{label}</li>
 				))}
 			</ul>
-		)
-	}
+		</Fragment>
+	)}
+
+	<h2>Citation systems</h2>
+	{systems.length === 0 ? (
+		<p class="reg-empty">No citation systems registered for this work yet.</p>
+	) : (
+		<ul class="reg-list">
+			{systems.map((s) => (
+				<li>
+					<a href={`/id/system/${s.key}/`}>{s.preferred_label}</a>{' '}
+					<code class="reg-iri">{s.key}</code>{' '}
+					{s.key === work.preferred_citation_system_key && (
+						<span class="reg-tag">preferred</span>
+					)}
+				</li>
+			))}
+		</ul>
+	)}
 
 	<h2>Aliases ({aliases.length})</h2>
 	<AliasList aliases={aliases} empty="No aliases registered for this work." />
@@ -181,55 +181,49 @@ const alternativeLabels = work.alternative_labels ?? [];
 	</p>
 
 	<h2>Mappings ({mappings.length})</h2>
-	{
-		mappings.length === 0 ? (
-			<p class="reg-empty">No mappings yet.</p>
-		) : (
-			<ul class="reg-list">
-				{mappings.map((m) => (
-					<li>
-						<a href={`/id/mapping/${uuidOf(m.id)}/`}>
-							<span class="reg-tag">{m.relation}</span>
-						</a>{' '}
-						<a href={m.target.identifier}>{m.target.identifier}</a>
-					</li>
-				))}
-			</ul>
-		)
-	}
+	{mappings.length === 0 ? (
+		<p class="reg-empty">No mappings yet.</p>
+	) : (
+		<ul class="reg-list">
+			{mappings.map((m) => (
+				<li>
+					<a href={`/id/mapping/${uuidOf(m.id)}/`}>
+						<span class="reg-tag">{m.relation}</span>
+					</a>{' '}
+					<a href={m.target.identifier}>{m.target.identifier}</a>
+				</li>
+			))}
+		</ul>
+	)}
 
 	<section data-pagefind-ignore>
 		<h2>References ({refCount})</h2>
-		{
-			refCount === 0 ? (
-				<p class="reg-empty">No references registered yet.</p>
-			) : (
-				<>
-					<ul class="reg-list">
-						{preview.map((r) => (
-							<li>
-								<a href={`/id/ref/${uuidOf(r.id)}/`}>
-									<code>{r.locator}</code>
-								</a>{' '}
-								{multiSystem && (
-									<>
-										<span class="reg-tag">{r.citation_system_key}</span>{' '}
-									</>
-								)}
-								<span class="reg-tag">
-									{r.resolver_targets.length} target(s)
-								</span>
-							</li>
-						))}
-					</ul>
-					<p>
-						<a href={`/reg/work/${work.key}/refs/1/`}>
-							Browse all {refCount} reference(s){' '}
-							{pageCount > 1 ? `(${pageCount} pages of ${pageSize})` : ''} →
-						</a>
-					</p>
-				</>
-			)
-		}
+		{refCount === 0 ? (
+			<p class="reg-empty">No references registered yet.</p>
+		) : (
+			<>
+				<ul class="reg-list">
+					{preview.map((r) => (
+						<li>
+							<a href={`/id/ref/${uuidOf(r.id)}/`}>
+								<code>{r.locator}</code>
+							</a>{' '}
+							{multiSystem && (
+								<>
+									<span class="reg-tag">{r.citation_system_key}</span>{' '}
+								</>
+							)}
+							<span class="reg-tag">{r.resolver_targets.length} target(s)</span>
+						</li>
+					))}
+				</ul>
+				<p>
+					<a href={`/reg/work/${work.key}/refs/1/`}>
+						Browse all {refCount} reference(s){' '}
+						{pageCount > 1 ? `(${pageCount} pages of ${pageSize})` : ''} →
+					</a>
+				</p>
+			</>
+		)}
 	</section>
 </StarlightPage>

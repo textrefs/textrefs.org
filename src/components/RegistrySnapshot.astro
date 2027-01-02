@@ -37,18 +37,16 @@ const nf = new Intl.NumberFormat('en');
 		<strong>{nf.format(systems.length)}</strong> citation systems ·{' '}
 		<strong>{nf.format(references.length)}</strong> canonical references
 	</p>
-	{
-		featured.length > 0 && (
-			<ul class="featured">
-				{featured.map(({ work }) => (
-					<li>
-						<a href={`/id/work/${work.key}/`}>{work.preferred_label}</a>{' '}
-						<code>{work.key}</code>
-					</li>
-				))}
-			</ul>
-		)
-	}
+	{featured.length > 0 && (
+		<ul class="featured">
+			{featured.map(({ work }) => (
+				<li>
+					<a href={`/id/work/${work.key}/`}>{work.preferred_label}</a>{' '}
+					<code>{work.key}</code>
+				</li>
+			))}
+		</ul>
+	)}
 	<p class="more">
 		<a href="/reg/">Browse the registry →</a>
 	</p>

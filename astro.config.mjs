@@ -67,6 +67,8 @@ export default defineConfig({
 				}),
 			],
 			title: 'TextRefs',
+			// `src/pages/404.astro` supplies the page.
+			disable404Route: true,
 			description:
 				'An open, persistent, machine-readable registry for canonical text references.',
 			logo: { src: './public/logo.svg', replacesTitle: true },
@@ -97,7 +99,6 @@ export default defineConfig({
 				baseUrl: 'https://github.com/textrefs/textrefs.org/edit/main/',
 			},
 			components: {
-				DraftContentNotice: './src/components/DraftContentNotice.astro',
 				Footer: './src/components/Footer.astro',
 				PageTitle: './src/components/PageTitle.astro',
 			},

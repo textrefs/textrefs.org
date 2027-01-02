@@ -52,23 +52,23 @@ const PARSE_HINTS: Record<string, string> = {
 	}}
 >
 	<p>
-		<code>/dump/</code> carries the whole registry, rebuilt on every deploy. Read
-		it instead of crawling the record pages: one request replaces thousands. The entry
-		point is{' '}
+		<code>/dump/</code> carries the whole registry, rebuilt on every deploy.
+		Read it instead of crawling the record pages: one request replaces
+		thousands. The entry point is{' '}
 		<a href="/dump/datapackage.json">
 			<code>datapackage.json</code>
-		</a>, a <a href="https://datapackage.org/">Frictionless</a> descriptor that names
-		every file with its byte count and its <code>sha256</code> hash. Read the sizes
-		and the hashes there: this page lists the files, and the descriptor is their machine-readable
-		record.
+		</a>
+		, a <a href="https://datapackage.org/">Frictionless</a> descriptor that
+		names every file with its byte count and its <code>sha256</code> hash. Read
+		the sizes and the hashes there: this page lists the files, and the
+		descriptor is their machine-readable record.
 	</p>
 
 	<p>
 		These artifacts describe registry version <strong>{version}</strong>. The
-		records are the same ones that <code>/id/</code> serves, without the JSON-LD{
-			' '
-		}<code>@context</code>. The <a href="/api/">API contract</a> documents the media
-		types: the host serves a <code>.jsonl</code> body as{' '}
+		records are the same ones that <code>/id/</code> serves, without the JSON-LD{' '}
+		<code>@context</code>. The <a href="/api/">API contract</a> documents the
+		media types: the host serves a <code>.jsonl</code> body as{' '}
 		<code>application/octet-stream</code>, so parse by documented shape, not by
 		response header.
 	</p>
@@ -82,23 +82,20 @@ const PARSE_HINTS: Record<string, string> = {
 				</tr>
 			</thead>
 			<tbody>
-				{
-					resources.map((resource) => (
-						<tr>
-							<th scope="row">
-								<a href={`/dump/${resource.filename}`}>
-									<code>{resource.filename}</code>
-								</a>
-							</th>
-							<td>
-								{DESCRIPTIONS[resource.name]}{' '}
-								{resource.filename.endsWith('.gz') &&
-									'Decompress it with gzip.'}{' '}
-								{PARSE_HINTS[resource.format]}
-							</td>
-						</tr>
-					))
-				}
+				{resources.map((resource) => (
+					<tr>
+						<th scope="row">
+							<a href={`/dump/${resource.filename}`}>
+								<code>{resource.filename}</code>
+							</a>
+						</th>
+						<td>
+							{DESCRIPTIONS[resource.name]}{' '}
+							{resource.filename.endsWith('.gz') && 'Decompress it with gzip.'}{' '}
+							{PARSE_HINTS[resource.format]}
+						</td>
+					</tr>
+				))}
 				<tr>
 					<th scope="row">
 						<a href={`/dump/${DATAPACKAGE_FILENAME}`}>
@@ -107,8 +104,8 @@ const PARSE_HINTS: Record<string, string> = {
 					</th>
 					<td>
 						The manifest for the five files above: the byte count and the{' '}
-						<code>sha256</code> hash of each, plus the registry version and the licence.
-						Read as one JSON document.
+						<code>sha256</code> hash of each, plus the registry version and the
+						licence. Read as one JSON document.
 					</td>
 				</tr>
 			</tbody>
@@ -118,12 +115,11 @@ const PARSE_HINTS: Record<string, string> = {
 	<h2>Verify a download</h2>
 
 	<p>
-		Recompute the hash, then compare it with the <code>hash</code> field that{
-			' '
-		}
+		Recompute the hash, then compare it with the <code>hash</code> field that{' '}
 		<a href="/dump/datapackage.json">
 			<code>datapackage.json</code>
-		</a> records for that file. The descriptor writes it as <code>sha256:</code> and
+		</a>{' '}
+		records for that file. The descriptor writes it as <code>sha256:</code> and
 		the hex digest:
 	</p>
 
@@ -133,13 +129,10 @@ curl -s https://textrefs.org/dump/datapackage.json | jq -r '.resources[] | selec
 
 	<p>
 		The six files above are registry data, and carry the{' '}
-		<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>{
-			' '
-		}
-		dedication that <code>datapackage.json</code> declares, as all TextRefs registry
-		data does. This page is not one of them: the site code that renders it is licensed{
-			' '
-		}
+		<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>{' '}
+		dedication that <code>datapackage.json</code> declares, as all TextRefs
+		registry data does. This page is not one of them: the site code that renders
+		it is licensed{' '}
 		<a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0-or-later</a>.
 	</p>
 </StarlightPage>

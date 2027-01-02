@@ -82,33 +82,35 @@ const jsonHref = `/id/system/${system.key}.json`;
 >
 	<p class="reg-sub">
 		<span class="reg-tag">CitationSystem</span>{' '}
-		<span class="reg-tag" data-pagefind-meta="status">{system.status}</span>{
-			' '
-		}
+		<span class="reg-tag" data-pagefind-meta="status">
+			{system.status}
+		</span>{' '}
 		<code class="reg-iri">{system.id}</code>{' '}
-		<a href={jsonHref} class="reg-json">JSON</a>
+		<a href={jsonHref} class="reg-json">
+			JSON
+		</a>
 	</p>
 
 	<Tombstone status={system.status} supersededBy={system.superseded_by} />
 
 	<h2>Locator format</h2>
 	<p>{system.description}</p>
-	<p>Regex: <code>{system.locator_regex}</code></p>
+	<p>
+		Regex: <code>{system.locator_regex}</code>
+	</p>
 
 	<h2>Works using this system ({works.length})</h2>
-	{
-		works.length === 0 ? (
-			<p class="reg-empty">No works registered for this system yet.</p>
-		) : (
-			<ul class="reg-list">
-				{works.map(({ work, refCount }) => (
-					<li>
-						<a href={`/id/work/${work.key}/`}>{work.preferred_label}</a>{' '}
-						<code class="reg-iri">{work.key}</code>{' '}
-						<span class="reg-tag">{refCount} reference(s)</span>
-					</li>
-				))}
-			</ul>
-		)
-	}
+	{works.length === 0 ? (
+		<p class="reg-empty">No works registered for this system yet.</p>
+	) : (
+		<ul class="reg-list">
+			{works.map(({ work, refCount }) => (
+				<li>
+					<a href={`/id/work/${work.key}/`}>{work.preferred_label}</a>{' '}
+					<code class="reg-iri">{work.key}</code>{' '}
+					<span class="reg-tag">{refCount} reference(s)</span>
+				</li>
+			))}
+		</ul>
+	)}
 </StarlightPage>
