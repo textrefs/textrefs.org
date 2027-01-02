@@ -1,0 +1,75 @@
+---
+// A route of its own, not a docs entry. The page therefore stays out of the
+// `llms*.txt` corpus and gets no `/de/404/` fallback. `pagefind: false` keeps
+// it out of site search, and `@astrojs/sitemap` skips status-code pages.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Card, CardGrid } from '@astrojs/starlight/components';
+---
+
+<StarlightPage
+	frontmatter={{
+		title: '404',
+		description:
+			'This page could not be found. Help improve TextRefs by reporting broken links or missing content.',
+		template: 'splash',
+		pagefind: false,
+		hero: {
+			title: 'This reference is missing.',
+			tagline:
+				'If you expected a TextRefs page here, please help us improve the registry and documentation.',
+			actions: [
+				{
+					text: 'Open a GitHub issue',
+					link: 'https://github.com/textrefs/textrefs.org/issues',
+					icon: 'external',
+				},
+				{
+					text: 'Start a discussion',
+					link: 'https://github.com/textrefs/textrefs.org/discussions',
+					icon: 'external',
+					variant: 'minimal',
+				},
+				{
+					text: 'Email the community',
+					link: 'mailto:community@textrefs.org',
+					icon: 'email',
+					variant: 'minimal',
+				},
+			],
+		},
+	}}
+>
+	<CardGrid>
+		<Card title="Report a broken link" icon="github">
+			<p>
+				Open a{' '}
+				<a href="https://github.com/textrefs/textrefs.org/issues">
+					GitHub issue
+				</a>{' '}
+				if a page, registry record, or mapping should exist here.
+			</p>
+		</Card>
+		<Card title="Ask a question" icon="comment">
+			<p>
+				Start a{' '}
+				<a href="https://github.com/textrefs/textrefs.org/discussions">
+					GitHub discussion
+				</a>{' '}
+				for general questions, ideas, or uncertainty about where something
+				belongs.
+			</p>
+		</Card>
+		<Card title="Contact the community" icon="email">
+			<p>
+				Email <a href="mailto:community@textrefs.org">community@textrefs.org</a>{' '}
+				for general correspondence, board enquiries, or code-of-conduct reports.
+			</p>
+		</Card>
+		<Card title="Return home" icon="right-arrow">
+			<p>
+				Go back to the <a href="/">TextRefs home page</a> or browse the{' '}
+				<a href="/reg/">registry</a>.
+			</p>
+		</Card>
+	</CardGrid>
+</StarlightPage>
