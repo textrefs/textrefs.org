@@ -20,12 +20,15 @@ import RecordPage from '../../layouts/RecordPage.astro';
 	<h1>Find a reference</h1>
 
 	<p class="find-lede">
-		Type a text and a passage — <em>Plato Republic 514a</em> — to get a canonical
-		link to that passage, the editions that carry it, and a citation you can paste.
+		Type a text and a passage — <em>Plato Republic 514a</em> — to get a
+		canonical link to that passage, the editions that carry it, and a citation
+		you can paste.
 	</p>
 
 	<form id="find-form" method="get" action="/find/" role="search">
-		<label class="sr-only" for="find-q">Work, author, or citation</label>
+		<label class="sr-only" for="find-q">
+			Work, author, or citation
+		</label>
 		<input
 			id="find-q"
 			class="find-input"
@@ -44,17 +47,27 @@ import RecordPage from '../../layouts/RecordPage.astro';
 	</form>
 
 	<p id="find-examples" class="reg-sub">
-		Try <button class="find-example" type="button" data-q="Plato Republic 514a"
-			>Plato Republic 514a</button
-		>, <button
+		Try{' '}
+		<button class="find-example" type="button" data-q="Plato Republic 514a">
+			Plato Republic 514a
+		</button>
+		,{' '}
+		<button
 			class="find-example"
 			type="button"
-			data-q="Nicomachean Ethics 1094a1">Nicomachean Ethics 1094a1</button
-		>, <button class="find-example" type="button" data-q="Homer 1.1"
-			>Homer 1.1</button
-		>, or <button class="find-example" type="button" data-q="Tractatus 1"
-			>Tractatus 1</button
-		>.
+			data-q="Nicomachean Ethics 1094a1"
+		>
+			Nicomachean Ethics 1094a1
+		</button>
+		,{' '}
+		<button class="find-example" type="button" data-q="Homer 1.1">
+			Homer 1.1
+		</button>
+		, or{' '}
+		<button class="find-example" type="button" data-q="Tractatus 1">
+			Tractatus 1
+		</button>
+		.
 	</p>
 
 	<noscript>
@@ -62,7 +75,10 @@ import RecordPage from '../../layouts/RecordPage.astro';
 			The finder needs JavaScript, because it searches the registry in your
 			browser rather than on a server. Without it, browse the works at{' '}
 			<a href="/reg/">the registry</a>, or go straight to a passage with{' '}
-			<code>/cite/{'{work}'}/{'{locator}'}</code> — for example{' '}
+			<code>
+				/cite/{'{work}'}/{'{locator}'}
+			</code>{' '}
+			— for example{' '}
 			<a href="/cite/plato.republic/514a/">/cite/plato.republic/514a/</a>.
 		</p>
 	</noscript>
@@ -80,9 +96,9 @@ import RecordPage from '../../layouts/RecordPage.astro';
 				<em>Republic</em>, <em>Plato</em>, <em>Tractatus</em>.
 			</li>
 			<li>
-				<strong>A text and a passage.</strong> Add the passage the way you would cite
-				it — <em>Republic 514a</em>, <em>Iliad 1.1</em>. Each text has its own
-				numbering, so TextRefs checks the passage against that text's own
+				<strong>A text and a passage.</strong> Add the passage the way you would
+				cite it — <em>Republic 514a</em>, <em>Iliad 1.1</em>. Each text has its
+				own numbering, so TextRefs checks the passage against that text's own
 				system.
 			</li>
 		</ul>
@@ -90,22 +106,22 @@ import RecordPage from '../../layouts/RecordPage.astro';
 		<h2 class="find-subheading">What you get back</h2>
 		<ul class="reg-list">
 			<li>
-				<strong>A canonical link</strong> to that passage. It names the passage itself,
-				not one edition of it, so it keeps working when editions come and go. Only
-				an
+				<strong>A canonical link</strong> to that passage. It names the passage
+				itself, not one edition of it, so it keeps working when editions come
+				and go. Only an
 				<code>active</code> record carries a persistence promise.
 			</li>
 			<li>
 				<strong>Editions</strong> that carry the passage, where any are known.
 			</li>
-			<li><strong>A citation</strong> to copy.</li>
+			<li>
+				<strong>A citation</strong> to copy.
+			</li>
 		</ul>
 
 		<p class="reg-sub">
 			Nothing is guessed. If a query fits more than one text, TextRefs asks
-			which one rather than picking. The registry is small and still growing —{
-				' '
-			}
+			which one rather than picking. The registry is small and still growing —{' '}
 			<a href="/reg/">see what is in it</a>.
 		</p>
 	</div>

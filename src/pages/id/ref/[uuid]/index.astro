@@ -72,9 +72,11 @@ const tombstone = isTombstone(ref.status);
 
 <RecordPage
 	title={pageTitle}
-	description={draft
-		? undefined
-		: `Canonical reference ${ref.locator} in ${workLabel}, ${systemLabel}.`}
+	description={
+		draft
+			? undefined
+			: `Canonical reference ${ref.locator} in ${workLabel}, ${systemLabel}.`
+	}
 	jsonHref={jsonHref}
 	noindex={draft}
 	note={!draft && !tombstone}
@@ -83,96 +85,82 @@ const tombstone = isTombstone(ref.status);
 	<p class="reg-sub">
 		<span class="reg-tag">CanonicalReference</span>{' '}
 		<span class="reg-tag">{ref.status}</span>{' '}
-		<code class="reg-iri">{ref.id}</code>{' '}
-		<a href={jsonHref}>JSON</a>
+		<code class="reg-iri">{ref.id}</code> <a href={jsonHref}>JSON</a>
 	</p>
 
-	{
-		draft && (
-			<aside class="banner banner-draft" role="note">
+	{draft && (
+		<aside class="banner banner-draft" role="note">
+			<p>
+				<strong>{DRAFT_TITLE}</strong> <Fragment set:html={DRAFT_SHORT_HTML} />
+			</p>
+		</aside>
+	)}
+	{tombstone && (
+		<aside class="banner banner-tombstone" role="note">
+			<p>
+				<strong>{tombstoneTitle(ref.status)}</strong>
+			</p>
+			{ref.status === 'deprecated' && <p>{DEPRECATED_DETAIL}</p>}
+			{ref.superseded_by ? (
 				<p>
-					<strong>{DRAFT_TITLE}</strong>{' '}
-					<Fragment set:html={DRAFT_SHORT_HTML} />
+					Superseded by <a href={ref.superseded_by}>{ref.superseded_by}</a>.
 				</p>
-			</aside>
-		)
-	}
-	{
-		tombstone && (
-			<aside class="banner banner-tombstone" role="note">
-				<p>
-					<strong>{tombstoneTitle(ref.status)}</strong>
-				</p>
-				{ref.status === 'deprecated' && <p>{DEPRECATED_DETAIL}</p>}
-				{ref.superseded_by ? (
-					<p>
-						Superseded by <a href={ref.superseded_by}>{ref.superseded_by}</a>.
-					</p>
-				) : (
-					<p>{NO_SUCCESSOR}</p>
-				)}
-			</aside>
-		)
-	}
+			) : (
+				<p>{NO_SUCCESSOR}</p>
+			)}
+		</aside>
+	)}
 
 	<ul class="reg-list">
 		<li>
 			Work:{' '}
-			{
-				work ? (
-					<a href={`/id/work/${work.key}/`}>{work.preferred_label}</a>
-				) : (
-					<code>{ref.work_key}</code>
-				)
-			}
+			{work ? (
+				<a href={`/id/work/${work.key}/`}>{work.preferred_label}</a>
+			) : (
+				<code>{ref.work_key}</code>
+			)}
 		</li>
 		<li>
 			Citation system:{' '}
-			{
-				system ? (
-					<a href={`/id/system/${system.key}/`}>{system.preferred_label}</a>
-				) : (
-					<code>{ref.citation_system_key}</code>
-				)
-			}
+			{system ? (
+				<a href={`/id/system/${system.key}/`}>{system.preferred_label}</a>
+			) : (
+				<code>{ref.citation_system_key}</code>
+			)}
 		</li>
 	</ul>
 
 	<h2>Resolver targets ({ref.resolver_targets.length})</h2>
-	{
-		ref.resolver_targets.length === 0 ? (
-			<p class="reg-empty">
-				No resolver targets registered for this reference.
-			</p>
-		) : (
-			<ul class="reg-list">
-				{targets.map((t) => (
-					<li>
-						<a href={t.url} target="_blank" rel="noreferrer">
-							{t.provider ?? t.url}
-						</a>{' '}
-						{t.language && <code>{t.language}</code>}{' '}
-						{t.edition && <span class="reg-tag">{t.edition}</span>}{' '}
-						<span class="reg-tag">{t.access}</span>{' '}
-						{t.license && (
-							<a class="reg-tag" href={t.license} rel="license">
-								{spdxLicenseLabel(t.license)}
-							</a>
-						)}{' '}
-						{t.license_url && (
-							<a
-								class="reg-tag"
-								href={t.license_url}
-								aria-label={`Rights statement for ${t.provider ?? t.url}`}
-							>
-								Rights
-							</a>
-						)}
-					</li>
-				))}
-			</ul>
-		)
-	}
+	{ref.resolver_targets.length === 0 ? (
+		<p class="reg-empty">No resolver targets registered for this reference.</p>
+	) : (
+		<ul class="reg-list">
+			{targets.map((t) => (
+				<li>
+					<a href={t.url} target="_blank" rel="noreferrer">
+						{t.provider ?? t.url}
+					</a>{' '}
+					{t.language && <code>{t.language}</code>}{' '}
+					{t.edition && <span class="reg-tag">{t.edition}</span>}{' '}
+					<span class="reg-tag">{t.access}</span>{' '}
+					{t.license && (
+						<a class="reg-tag" href={t.license} rel="license">
+							{spdxLicenseLabel(t.license)}
+						</a>
+					)}{' '}
+					{t.license_url && (
+						<a
+							class="reg-tag"
+							href={t.license_url}
+							aria-label={`Rights statement for ${t.provider ?? t.url}`}
+						>
+							Rights
+						</a>
+					)}
+				</li>
+			))}
+		</ul>
+	)}
 	<div id="extras" data-system={multiSystem ? systemLabel : undefined}></div>
 	<script>
 		import '../../../../scripts/reference-page.ts';

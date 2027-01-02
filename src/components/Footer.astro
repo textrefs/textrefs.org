@@ -2,17 +2,18 @@
 import Default from '@astrojs/starlight/components/Footer.astro';
 ---
 
-<Default><slot /></Default>
+<Default>
+	<slot />
+</Default>
 
 <div class="license-footer">
 	<p>
-		Docs licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/"
-			>CC BY-SA 4.0</a
-		>. Code <a href="https://www.gnu.org/licenses/agpl-3.0.html"
-			>AGPL-3.0-or-later</a
-		>. Data <a href="https://creativecommons.org/publicdomain/zero/1.0/"
-			>CC0 1.0</a
-		>.
+		Docs licensed{' '}
+		<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+		Code{' '}
+		<a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0-or-later</a>.
+		Data{' '}
+		<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.
 	</p>
 </div>
 

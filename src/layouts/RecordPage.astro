@@ -32,23 +32,19 @@ const {
 		{description && <meta name="description" content={description} />}
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="stylesheet" href="/assets/record.css" />
-		{
-			jsonHref && (
-				<link rel="alternate" type="application/ld+json" href={jsonHref} />
-			)
-		}
+		{jsonHref && (
+			<link rel="alternate" type="application/ld+json" href={jsonHref} />
+		)}
 		{noindex && <meta name="robots" content="noindex" />}
 	</head>
 	<body>
 		<header class="site-header">
 			<a href="/">TextRefs</a>{' '}
-			{
-				note && (
-					<span class="note">
-						Unstable preview — the standard and registry are pre-release drafts.
-					</span>
-				)
-			}
+			{note && (
+				<span class="note">
+					Unstable preview — the standard and registry are pre-release drafts.
+				</span>
+			)}
 		</header>
 		<main>
 			<slot />

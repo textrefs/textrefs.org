@@ -87,21 +87,19 @@ const to = Math.min(page * pageSize, total);
 	</p>
 
 	<ul class="reg-list">
-		{
-			refs.map((r) => (
-				<li>
-					<a href={`/id/ref/${uuidOf(r.id)}/`}>
-						<code>{r.locator}</code>
-					</a>{' '}
-					{multiSystem && (
-						<>
-							<span class="reg-tag">{r.citation_system_key}</span>{' '}
-						</>
-					)}
-					<span class="reg-tag">{r.resolver_targets.length} target(s)</span>
-				</li>
-			))
-		}
+		{refs.map((r) => (
+			<li>
+				<a href={`/id/ref/${uuidOf(r.id)}/`}>
+					<code>{r.locator}</code>
+				</a>{' '}
+				{multiSystem && (
+					<>
+						<span class="reg-tag">{r.citation_system_key}</span>{' '}
+					</>
+				)}
+				<span class="reg-tag">{r.resolver_targets.length} target(s)</span>
+			</li>
+		))}
 	</ul>
 
 	<nav class="reg-pager">

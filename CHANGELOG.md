@@ -92,6 +92,7 @@ All notable changes to this project are documented in this file. The format is b
 - Bump the registry to the Qurʾān, Hamlet and the Digest (#171)
 - Bump the registry to the 37 remaining Shakespeare plays (#173)
 - Bump the registry to the Institutes, the Codex and Gaius (#175)
+- Update dependencies before v0.1.0 (#177)
 
 ### Performance
 

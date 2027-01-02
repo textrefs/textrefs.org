@@ -21,34 +21,30 @@ const { status, supersededBy } = Astro.props;
 // the same words in its own markup, and reads them from the same module (#100).
 ---
 
-{
-	isDraft(status) && (
-		<aside class="reg-draft" role="note">
-			<p class="reg-draft-title">
-				<strong>{DRAFT_TITLE}</strong>
-			</p>
-			<p set:html={DRAFT_BODY_HTML} />
-		</aside>
-	)
-}
+{isDraft(status) && (
+	<aside class="reg-draft" role="note">
+		<p class="reg-draft-title">
+			<strong>{DRAFT_TITLE}</strong>
+		</p>
+		<p set:html={DRAFT_BODY_HTML} />
+	</aside>
+)}
 
-{
-	isTombstone(status) && (
-		<aside class="reg-tombstone" role="note">
-			<p class="reg-tombstone-title">
-				<strong>{tombstoneTitle(status)}</strong>
+{isTombstone(status) && (
+	<aside class="reg-tombstone" role="note">
+		<p class="reg-tombstone-title">
+			<strong>{tombstoneTitle(status)}</strong>
+		</p>
+		{status === 'deprecated' && <p>{DEPRECATED_DETAIL}</p>}
+		{supersededBy ? (
+			<p>
+				Superseded by <a href={supersededBy}>{supersededBy}</a>.
 			</p>
-			{status === 'deprecated' && <p>{DEPRECATED_DETAIL}</p>}
-			{supersededBy ? (
-				<p>
-					Superseded by <a href={supersededBy}>{supersededBy}</a>.
-				</p>
-			) : (
-				<p>{NO_SUCCESSOR}</p>
-			)}
-		</aside>
-	)
-}
+		) : (
+			<p>{NO_SUCCESSOR}</p>
+		)}
+	</aside>
+)}
 
 <style>
 	.reg-tombstone {
