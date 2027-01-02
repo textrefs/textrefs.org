@@ -15,7 +15,7 @@ The four record types are `work`, `system`, `ref`, and `mapping`. See [URL layou
 
 ## Planned
 
-- `Accept-Language` and `edition`-based 303 redirect on `/id/ref/{uuid}` to a matching `resolver_targets` entry's external URL. Resolver-target entries do not have their own IRIs (see [specification §9](../src/content/docs/standard/specification.md)).
+- `Accept-Language` and `edition`-based 303 redirect on `/id/ref/{key}` to a matching `resolver_targets` entry's external URL. Resolver-target entries do not have their own IRIs (see [specification §9](../src/content/docs/standard/specification.md)).
 
 ## Out of scope here
 

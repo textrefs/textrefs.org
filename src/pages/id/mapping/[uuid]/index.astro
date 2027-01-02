@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import Tombstone from '../../../../components/Tombstone.astro';
-import { loadMappings, loadWorks, uuidOf } from '../../../../lib/registry.ts';
+import { loadMappings, loadWorks, keyOf } from '../../../../lib/registry.ts';
 import { UNSTABLE_BANNER } from '../../../../lib/banner.ts';
 
 export async function getStaticPaths() {
@@ -11,7 +11,7 @@ export async function getStaticPaths() {
 	return mappings.map((m) => {
 		const subjectWork = worksById.get(m.subject);
 		return {
-			params: { uuid: uuidOf(m.id) },
+			params: { uuid: keyOf(m.id) },
 			props: { mapping: m, subjectWork },
 		};
 	});
@@ -19,7 +19,7 @@ export async function getStaticPaths() {
 
 const { mapping, subjectWork } = Astro.props;
 const subjectLabel = subjectWork?.preferred_label ?? mapping.subject;
-const jsonHref = `/id/mapping/${uuidOf(mapping.id)}.json`;
+const jsonHref = `/id/mapping/${keyOf(mapping.id)}.json`;
 ---
 
 <StarlightPage

@@ -52,11 +52,12 @@ export function loadMappings() {
 	return registry().mappings;
 }
 
-export function loadAliases() {
-	return registry().aliases;
+export function loadProfiles() {
+	return registry().profiles;
 }
 
-export function uuidOf(iri: string): string {
+/** The last segment of a record IRI: a UUID, a flat key, or a reference key. */
+export function keyOf(iri: string): string {
 	return iri.split('/').pop() ?? iri;
 }
 

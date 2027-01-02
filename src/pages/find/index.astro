@@ -8,8 +8,8 @@ import RecordPage from '../../layouts/RecordPage.astro';
 //
 // This page reads no registry data at build time. It is a shell: the search
 // runs in the browser against the same public endpoints any other client uses
-// (`/reg/works.json`, `/reg/systems.json`, `/reg/work/{key}/aliases.json`,
-// `/id/ref/{uuid}.json`), so the finder never gets a private index the API
+// (`/reg/works.json`, `/reg/systems.json`, `/reg/work/{key}/profile.json`,
+// `/id/ref/{key}.json`), so the finder never gets a private index the API
 // does not offer.
 ---
 
@@ -136,8 +136,7 @@ import RecordPage from '../../layouts/RecordPage.astro';
 	import {
 		interpret,
 		isFuzzy,
-		resolveInIndex,
-		referenceIri,
+		resolveInProfiles,
 		type FindSystem,
 		type FindWork,
 		type Interpretation,
@@ -145,7 +144,8 @@ import RecordPage from '../../layouts/RecordPage.astro';
 	} from '../../lib/find.ts';
 	import { toCSL, formatChicago } from '../../lib/citation.ts';
 	import { findNotice } from '../../lib/find-notice.ts';
-	import type { WorkAliasIndex } from '../../lib/alias-index.ts';
+	import { refIri } from '../../../standard/iri.ts';
+	import type { WorkProfiles } from '../../../standard/schema/citation-profile.ts';
 
 	const form = document.getElementById('find-form') as HTMLFormElement | null;
 	const input = document.getElementById('find-q') as HTMLInputElement | null;
@@ -154,13 +154,12 @@ import RecordPage from '../../layouts/RecordPage.astro';
 
 	// --- collections -------------------------------------------------------
 	// The two registry-wide collections are small (about 7 KB and 6 KB) and are
-	// fetched once per page load. A per-work alias index is not: it runs to
-	// 1.18 MB for the Tanakh, so one is fetched only after a single work is
-	// identified, and each is kept after the first fetch.
+	// fetched once per page load. A profile document is fetched only after a
+	// single work is identified, and each is kept after the first fetch.
 
 	type Collections = { works: FindWork[]; systems: FindSystem[] };
 	let collections: Promise<Collections> | null = null;
-	const indexes = new Map<string, Promise<WorkAliasIndex>>();
+	const profiles = new Map<string, Promise<WorkProfiles>>();
 
 	async function json<T>(url: string): Promise<T> {
 		const response = await fetch(url, {
@@ -178,13 +177,11 @@ import RecordPage from '../../layouts/RecordPage.astro';
 		return collections;
 	}
 
-	function loadIndex(workKey: string): Promise<WorkAliasIndex> {
-		let pending = indexes.get(workKey);
+	function loadProfiles(workKey: string): Promise<WorkProfiles> {
+		let pending = profiles.get(workKey);
 		if (!pending) {
-			pending = json<WorkAliasIndex>(
-				`/reg/work/${encodeURIComponent(workKey)}/aliases.json`,
-			);
-			indexes.set(workKey, pending);
+			pending = json<WorkProfiles>(`/reg/work/${workKey}/profile.json`);
+			profiles.set(workKey, pending);
 		}
 		return pending;
 	}
@@ -343,13 +340,13 @@ import RecordPage from '../../layouts/RecordPage.astro';
 		work: FindWork,
 		system: FindSystem | undefined,
 		ref: Reference,
-		uuid: string,
+		key: string,
 		showSystem: boolean,
 	): HTMLElement {
 		const card = el('div', { class: 'find-result' });
 
-		// The human-readable reference confirms what resolved. The UUID never
-		// labels it; it appears only inside the canonical URI.
+		// The human-readable reference confirms what resolved. The identifier
+		// key never labels it; it appears only inside the canonical URI.
 		const heading = el('h2', { class: 'find-heading' });
 		heading.appendChild(
 			el('a', { text: work.preferred_label, href: `/id/work/${work.key}/` }),
@@ -424,10 +421,11 @@ import RecordPage from '../../layouts/RecordPage.astro';
 
 		// --- Cite it -------------------------------------------------------
 		card.appendChild(el('h3', { class: 'find-subheading', text: 'Cite it' }));
+		const iri = refIri(work.key, ref.citation_system_key, ref.locator);
 		const chicago = formatChicago(
 			toCSL(
 				work,
-				{ id: referenceIri(uuid), work_key: work.key, locator: ref.locator },
+				{ id: iri, work_key: work.key, locator: ref.locator },
 				system,
 			),
 			{ includeSection: showSystem },
@@ -446,7 +444,7 @@ import RecordPage from '../../layouts/RecordPage.astro';
 		card.appendChild(
 			el('p', { class: 'find-actions' }, [
 				copyButton(chicago, 'Copy citation', 'find-button'),
-				copyButton(referenceIri(uuid), 'Copy link', 'find-button'),
+				copyButton(iri, 'Copy link', 'find-button'),
 			]),
 		);
 		// The link is already in the citation above and behind "Copy link", so it
@@ -504,9 +502,9 @@ import RecordPage from '../../layouts/RecordPage.astro';
 			]),
 			el('li', {}, [
 				el('span', { class: 'find-key', text: 'Record' }),
-				el('a', { text: 'HTML', href: `/id/ref/${uuid}/` }),
+				el('a', { text: 'HTML', href: `/id/ref/${key}/` }),
 				el('span', { text: ' · ' }),
-				el('a', { text: 'JSON-LD', href: `/id/ref/${uuid}.json` }),
+				el('a', { text: 'JSON-LD', href: `/id/ref/${key}.json` }),
 			]),
 		]);
 		details.appendChild(rows);
@@ -697,11 +695,11 @@ import RecordPage from '../../layouts/RecordPage.astro';
 		mine: number,
 	): Promise<void> {
 		const work = match.work;
-		let index: WorkAliasIndex;
+		let doc: WorkProfiles;
 		try {
-			index = await loadIndex(work.key);
+			doc = await loadProfiles(work.key);
 		} catch (error) {
-			indexes.delete(work.key);
+			profiles.delete(work.key);
 			if (mine !== generation) return;
 			show(
 				note(
@@ -712,7 +710,7 @@ import RecordPage from '../../layouts/RecordPage.astro';
 		}
 		if (mine !== generation) return;
 
-		const resolution = resolveInIndex(index, locator, systems);
+		const resolution = resolveInProfiles(doc, locator, systems);
 		const systemOf = (key: string) => systems.find((s) => s.key === key);
 
 		if (resolution.kind === 'locator-invalid') {
@@ -779,7 +777,7 @@ import RecordPage from '../../layouts/RecordPage.astro';
 								text:
 									systemOf(option.systemKey)?.preferred_label ??
 									option.systemKey,
-								href: `/id/ref/${option.uuid}/`,
+								href: `/id/ref/${option.key}/`,
 							}),
 						]),
 					),
@@ -790,7 +788,7 @@ import RecordPage from '../../layouts/RecordPage.astro';
 
 		let ref: Reference;
 		try {
-			ref = await json<Reference>(`/id/ref/${resolution.uuid}.json`);
+			ref = await json<Reference>(`/id/ref/${resolution.key}.json`);
 		} catch (error) {
 			if (mine !== generation) return;
 			show(note(`Could not load the reference (${(error as Error).message}).`));
@@ -800,13 +798,13 @@ import RecordPage from '../../layouts/RecordPage.astro';
 
 		// Naming the system only earns its place when the work uses more than
 		// one; otherwise the locator is unambiguous on its own.
-		const showSystem = Object.keys(index.refs).length > 1;
+		const showSystem = Object.keys(doc.profiles).length > 1;
 		show(
 			resultCard(
 				work,
 				systemOf(resolution.systemKey),
 				ref,
-				resolution.uuid,
+				resolution.key,
 				showSystem,
 			),
 		);

@@ -13,7 +13,7 @@ const body = (
 ) => `# TextRefs — an open registry for canonical text references.
 #
 # Bulk access: /dump/ carries the whole registry as newline-delimited JSON,
-# plus the alias table and a Frictionless datapackage.json with a byte count
+# plus a Frictionless datapackage.json with a byte count
 # and a sha256 hash per file. One request there replaces thousands of record
 # pages. The site is hosted on GitHub Pages and inherits its soft limits, so
 # read /dump/ instead of crawling /id/ or /cite/.

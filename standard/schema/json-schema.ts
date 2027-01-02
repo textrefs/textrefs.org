@@ -9,6 +9,7 @@ import { WorkBase } from './work.js';
 import { CitationSystemBase } from './citation-system.js';
 import { CanonicalReferenceBase } from './canonical-reference.js';
 import { MappingAssertionBase } from './mapping-assertion.js';
+import { WorkProfilesBase } from './citation-profile.js';
 
 export const SCHEMA_DIALECT = 'https://json-schema.org/draft/2020-12/schema';
 export const SCHEMA_ID = 'https://textrefs.org/schemas/v1/textrefs.schema.json';
@@ -21,14 +22,16 @@ type JsonObject = Record<string, unknown>;
  * `standard/schema/index.ts` builds the `RegistryObject` union from the same
  * four Base shapes.
  *
- * Three rules therefore live in the refinements alone, and the compiler
- * enforces all three on every record before publication:
+ * These rules therefore live in the refinements alone, and the compiler
+ * enforces them on every document before publication:
  *
- * 1. `Work.id` agrees with `Work.key`, and `CitationSystem.id` with its `key`.
+ * 1. The `id` of a Work, a CitationSystem, or a CanonicalReference agrees with
+ *    its key fields.
  * 2. `CitationSystem.locator_regex` compiles as an ECMAScript regex.
  * 3. No `Work.alternative_labels` entry repeats `Work.preferred_label` (§6).
+ * 4. The membership rules of a citation profile (ADR-0009).
  *
- * Only the fourth §6 rule — the entries are unique among themselves — has a
+ * The other §6 rule — the entries are unique among themselves — has a
  * keyword. `work.ts` carries it as `uniqueItems` metadata, so it reaches this
  * document, and the same field's description states rule 3 in prose for a
  * reader of the published schema.
@@ -107,6 +110,8 @@ export function buildRegistryJsonSchema(): JsonObject {
 			'specification allows further extension members; neither is declared ' +
 			'here, and neither invalidates a record.',
 		oneOf: Object.keys($defs).map((name) => ({ $ref: `#/$defs/${name}` })),
-		$defs,
+		// The document at `/reg/work/{key}/profile.json`. It is not a record, so it
+		// is not a branch of the union.
+		$defs: { ...$defs, WorkProfiles: convert(WorkProfilesBase) },
 	};
 }

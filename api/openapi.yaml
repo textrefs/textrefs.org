@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TextRefs Registry & Resolver
-  version: 0.1.0
+  version: 0.2.0
   summary: HTTP contract for the canonical `/id/` namespace on textrefs.org.
   description: |
     Every TextRefs record is served at two stable URLs:
@@ -19,21 +19,22 @@ info:
     remain the source of truth.
 
     The `Accept-Language` / `edition`-based 303 redirect on
-    `/id/ref/{uuid}` to a resolver-target manifestation is planned but not
+    `/id/ref/{key}` to a resolver-target manifestation is planned but not
     yet live.
 
     A client that does not yet know a key starts at `/reg/works.json` or
     `/reg/systems.json`. A client that knows a work key, a citation system
-    key, and a locator reads the reference UUID from
-    `/reg/work/{key}/aliases.json`. It needs no UUIDv5 implementation of its
-    own. `/dump/` carries the whole registry as newline-delimited JSON, plus
-    the whole alias table as one JSON object, for bulk consumers.
+    key, and a locator joins them with colons and reads
+    `/id/ref/{work_key}:{citation_system_key}:{locator}.json`.
+    `/reg/work/{key}/profile.json` lists every registered locator of a work.
+    `/dump/` carries the whole registry as newline-delimited JSON for bulk
+    consumers.
 
     The site is static, and the host derives every `Content-Type` from the
     file extension. This contract therefore declares the media type that
     the host actually sends, not the media type that best describes the
     payload. A record or collection `.json` body is JSON-LD by content and
-    arrives as `application/json`. The two alias artifacts are plain JSON
+    arrives as `application/json`. The citation profiles are plain JSON
     and arrive the same way. A `.jsonl` body is newline-delimited JSON by
     content and arrives as `application/octet-stream`. This contract is
     published at
@@ -55,16 +56,16 @@ tags:
     description: Canonical record URLs under `/id/`.
   - name: Collections
     description:
-      Registry-wide JSON-LD collections and per-work locator indexes under
-      `/reg/`. Entry points for a client that knows no key, or that knows a
-      locator but no reference UUID.
+      Registry-wide JSON-LD collections and per-work citation profiles under
+      `/reg/`. Entry points for a client that knows no key, or that needs the
+      registered locators of a work.
   - name: Bulk
     description:
       Whole-registry artifacts under `/dump/`, rebuilt on every deploy. The
       `.jsonl` bodies are newline-delimited JSON, and the host serves them
-      as `application/octet-stream`. The `.json` bodies are single JSON
-      objects, and the host serves them as `application/json`. The two largest
-      files are gzipped and end in `.gz`. The site runs
+      as `application/octet-stream`. The descriptor is one JSON object,
+      and the host serves it as `application/json`. The references file is
+      gzipped and ends in `.gz`. The site runs
       on GitHub Pages and inherits its soft limits. A bulk consumer therefore
       reads these artifacts, and does not crawl the record pages one by one.
       [`/dump/`](https://textrefs.org/dump/) lists them with their sizes and
@@ -126,13 +127,13 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CitationSystem' }
         '404': { $ref: '#/components/responses/NotFound' }
-  /id/ref/{uuid}/:
+  /id/ref/{key}/:
     get:
       tags: [Records]
       summary: CanonicalReference — HTML
       operationId: getCanonicalReferenceHtml
       parameters:
-        - $ref: '#/components/parameters/Uuid'
+        - $ref: '#/components/parameters/ReferenceKey'
       responses:
         '200':
           description: CanonicalReference landing page.
@@ -140,13 +141,13 @@ paths:
             text/html:
               schema: { type: string }
         '404': { $ref: '#/components/responses/NotFound' }
-  /id/ref/{uuid}.json:
+  /id/ref/{key}.json:
     get:
       tags: [Records]
       summary: CanonicalReference — JSON-LD
       operationId: getCanonicalReferenceJson
       parameters:
-        - $ref: '#/components/parameters/Uuid'
+        - $ref: '#/components/parameters/ReferenceKey'
       responses:
         '200':
           description: CanonicalReference record as JSON-LD.
@@ -215,27 +216,24 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SystemCollection' }
-  /reg/work/{key}/aliases.json:
+  /reg/work/{key}/profile.json:
     get:
       tags: [Collections]
-      summary: Work locator index — JSON
-      operationId: getWorkAliasIndex
-      description: Maps every locator of one work to the UUID of its
-        CanonicalReference, grouped by citation system key. A client that
-        knows a passage as work, citation system, and locator reads the UUID
-        here, then fetches `/id/ref/{uuid}.json`. It needs no UUIDv5
-        implementation of its own. The body is plain JSON, not JSON-LD, and
-        carries no `@context`.
+      summary: Citation profiles of a work — JSON
+      operationId: getWorkProfiles
+      description:
+        States which locators a work has, with one citation profile for each
+        of its citation systems. Expand the runs and add the single locators
+        to get every registered locator. The body is plain JSON, not JSON-LD,
+        and carries no `@context`.
       parameters:
         - $ref: '#/components/parameters/FlatKey'
       responses:
         '200':
-          description:
-            Every reference of this work, in every status, keyed by citation
-            system key and then by locator.
+          description: The citation profiles of this work.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/WorkAliasIndex' }
+              schema: { $ref: '#/components/schemas/WorkProfiles' }
         '404': { $ref: '#/components/responses/NotFound' }
   /dump/works.jsonl:
     get:
@@ -288,25 +286,6 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string }
-  /dump/aliases.json.gz:
-    get:
-      tags: [Bulk]
-      summary: Alias table — gzipped JSON
-      operationId: getAliasesDump
-      description:
-        The complete alias table as one JSON object, with sorted keys and no
-        indentation. For a single lookup, use
-        `/reg/work/{key}/aliases.json` instead. This file serves a consumer
-        that mirrors the whole table.
-      responses:
-        '200':
-          description:
-            A gzip file. It holds one JSON object of the shape `AliasTable`.
-            Each key is an alias. Each value is the canonical IRI that the
-            alias resolves to.
-          content:
-            application/gzip:
-              schema: { type: string, format: binary }
   /dump/datapackage.json:
     get:
       tags: [Bulk]
@@ -315,9 +294,8 @@ paths:
       responses:
         '200':
           description:
-            The Frictionless data-package descriptor that lists the five
-            resources — the four JSONL files and the JSON alias table —
-            with, for each, its byte count and its `sha256:` hash, plus the
+            The Frictionless data-package descriptor that lists the four JSONL
+            resources with, for each, its byte count and its `sha256:` hash, plus the
             registry version.
           content:
             application/json:
@@ -332,6 +310,17 @@ components:
         type: string
         pattern: '^[a-z0-9][a-z0-9._-]*$'
       description: Flat registry key.
+    ReferenceKey:
+      in: path
+      name: key
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*:(?!.*\.(?:json)?$)[A-Za-z0-9][A-Za-z0-9._:-]*$'
+      example: plato.republic:stephanus:514a
+      description:
+        Work key, citation system key and locator, joined with colons. The
+        first two colons separate the parts. Do not encode the colons.
     Uuid:
       in: path
       name: uuid
@@ -424,7 +413,7 @@ components:
               description:
                 Additional names for the work — abbreviations, translated
                 titles, and established short forms. Search and display only.
-                Identity-neutral, because no label is a UUID seed input, so a
+                Identity-neutral, because no label is part of an identifier, so a
                 label change never moves an identifier. Unique within one work;
                 two different works MAY share an alternative label.
             preferred_citation_system_key:
@@ -434,7 +423,7 @@ components:
                 Key of the CitationSystem this work is cited under by default.
                 Governs the bare /cite/{work_key}/{locator} alias and default
                 presentation only; it is identity-neutral and never affects how
-                a fully qualified reference validates or resolves.
+                a canonical reference validates or resolves.
             creators:
               type: array
               items: { $ref: '#/components/schemas/Creator' }
@@ -496,7 +485,8 @@ components:
           properties:
             id:
               type: string
-              pattern: '^https://textrefs\.org/id/ref/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+              pattern: '^https://textrefs\.org/id/ref/[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*:(?!.*\.(?:json)?$)[A-Za-z0-9][A-Za-z0-9._:-]*$'
+              description: Joins work_key, citation_system_key and locator.
             type: { type: string, enum: [CanonicalReference] }
             work_key: { $ref: '#/components/schemas/FlatKey' }
             citation_system_key: { $ref: '#/components/schemas/FlatKey' }
@@ -561,46 +551,63 @@ components:
         '@graph':
           type: array
           items: { $ref: '#/components/schemas/CitationSystem' }
-    WorkAliasIndex:
+    CitationProfile:
       description:
-        The `/reg/work/{key}/aliases.json` locator index of one work. Plain
-        JSON, not JSON-LD; it carries no `@context`. The index states
-        identity alone. Read the CanonicalReference for the status and the
-        resolver targets.
+        Which locators one work has under one citation system (ADR-0009). A
+        reference inherits the status and the dates of its profile.
       type: object
-      required: [work_key, preferred_citation_system_key, refs]
+      required: [status, created, modified, runs, locators, exceptions]
+      properties:
+        status: { $ref: '#/components/schemas/Status' }
+        created: { $ref: '#/components/schemas/IsoDate' }
+        modified: { $ref: '#/components/schemas/IsoDate' }
+        runs:
+          type: array
+          description:
+            Each run appends every integer from `from` through `to` to the
+            literal prefix, without leading zeros. A run describes single
+            points, not a passage range.
+          items:
+            type: object
+            required: [prefix, from, to]
+            properties:
+              prefix: { type: string }
+              from: { type: integer, minimum: 0, maximum: 9007199254740991 }
+              to: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        locators:
+          type: array
+          description: Registered locators that are not part of a run.
+          items: { type: string, minLength: 1 }
+        exceptions:
+          type: object
+          description:
+            Registered locators whose status differs from the profile. They
+            stay registered and keep their URLs.
+          additionalProperties:
+            type: object
+            required: [status]
+            properties:
+              status: { $ref: '#/components/schemas/Status' }
+              superseded_by: { $ref: '#/components/schemas/Iri' }
+    WorkProfiles:
+      description: The `/reg/work/{key}/profile.json` document of one work.
+      type: object
+      required: [work_key, preferred_citation_system_key, profiles]
       properties:
         work_key: { $ref: '#/components/schemas/FlatKey' }
         preferred_citation_system_key:
           allOf:
             - $ref: '#/components/schemas/FlatKey'
           description:
-            The system that the bare `/cite/{work_key}/{locator}` alias uses
+            The system that the `/cite/{work_key}/{locator}` alias uses
             (ADR-0005). A default for presentation, never an identity claim.
-            The other keys of `refs` have equal standing.
-        refs:
+        profiles:
           type: object
-          description: One entry per citation system key that this work carries
-            references under. An empty object means the work has no
-            references yet. The same locator under two systems denotes a
-            different passage, and a different UUID, each time.
+          description:
+            One profile per citation system key. The same locator under two
+            systems denotes a different passage.
           additionalProperties:
-            type: object
-            description: Locator to CanonicalReference UUID.
-            additionalProperties:
-              type: string
-              pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    AliasTable:
-      description:
-        The decompressed `/dump/aliases.json.gz` table, with one entry per alias. A key is
-        either a `/cite/` alias path — `{work_key}/{locator}` or
-        `{work_key}/{citation_system_key}/{locator}` — or an external
-        identifier IRI carried by a MappingAssertion. A value is the
-        canonical IRI that the key resolves to — an `/id/ref/` IRI for a
-        `/cite/` alias, an `/id/work/` IRI for an external identifier. A
-        `://` in the key marks the second kind.
-      type: object
-      additionalProperties: { $ref: '#/components/schemas/Iri' }
+            $ref: '#/components/schemas/CitationProfile'
     # Referenced by no response, and published on purpose: it names the union
     # that every `/dump/` line and every `@graph` member belongs to, so a
     # client can validate a record without knowing its type first. It mirrors
@@ -621,7 +628,7 @@ components:
     # Reserved, and deliberately unreferenced. No response uses this shape
     # today, because a static host serves an HTML 404 page and nothing else.
     # It describes the error body of the dynamic resolver that `info.description`
-    # announces — the `Accept-Language` / `edition` 303 on `/id/ref/{uuid}` —
+    # announces — the `Accept-Language` / `edition` 303 on `/id/ref/{key}` —
     # and it stays here so that contract and implementation land together.
     Error:
       type: object

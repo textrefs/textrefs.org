@@ -1,15 +1,13 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import AliasList from '../../../../components/AliasList.astro';
 import Tombstone from '../../../../components/Tombstone.astro';
 import {
-	loadAliases,
 	loadWorks,
 	loadSystems,
 	loadReferences,
 	loadMappings,
 	REFS_PER_PAGE,
-	uuidOf,
+	keyOf,
 } from '../../../../lib/registry.ts';
 import { UNSTABLE_BANNER } from '../../../../lib/banner.ts';
 
@@ -19,7 +17,6 @@ export async function getStaticPaths() {
 	const systems = loadSystems();
 	const refs = loadReferences();
 	const mappings = loadMappings();
-	const aliases = loadAliases();
 
 	const refsByWork = new Map<string, typeof refs>();
 	for (const r of refs) {
@@ -51,10 +48,6 @@ export async function getStaticPaths() {
 		const usedSystems = usedSystemKeys
 			.map((k) => systemsByKey.get(k))
 			.filter((s): s is NonNullable<typeof s> => Boolean(s));
-		const workAliases = Object.entries(aliases)
-			.filter(([key, target]) => target === workIri && !key.includes('://'))
-			.map(([key]) => key)
-			.sort();
 		const pageCount = Math.max(1, Math.ceil(workRefs.length / REFS_PER_PAGE));
 		return {
 			params: { key: work.key },
@@ -69,7 +62,6 @@ export async function getStaticPaths() {
 				pageSize: REFS_PER_PAGE,
 				mappings: workMappings,
 				systems: usedSystems,
-				aliases: workAliases,
 			},
 		};
 	});
@@ -84,7 +76,6 @@ const {
 	pageSize,
 	mappings,
 	systems,
-	aliases,
 } = Astro.props;
 const jsonHref = `/id/work/${work.key}.json`;
 const alternativeLabels = work.alternative_labels ?? [];
@@ -107,15 +98,14 @@ const alternativeLabels = work.alternative_labels ?? [];
 					title: 'Work record',
 				},
 			},
-			// The locator index that resolves {system, locator} to a reference
-			// UUID without a UUIDv5 implementation (#84).
+			// The membership rule of every locator of this work (ADR-0009).
 			{
 				tag: 'link',
 				attrs: {
 					rel: 'alternate',
 					type: 'application/json',
-					href: `/reg/work/${work.key}/aliases.json`,
-					title: 'Locator index',
+					href: `/reg/work/${work.key}/profile.json`,
+					title: 'Citation profiles',
 				},
 			},
 			// A draft record stays out of external search engines (ADR-0003) and
@@ -173,11 +163,9 @@ const alternativeLabels = work.alternative_labels ?? [];
 		</ul>
 	)}
 
-	<h2>Aliases ({aliases.length})</h2>
-	<AliasList aliases={aliases} empty="No aliases registered for this work." />
 	<p class="reg-sub">
-		Every locator of this work maps to its reference UUID in the{' '}
-		<a href={`/reg/work/${work.key}/aliases.json`}>locator index</a>.
+		The <a href={`/reg/work/${work.key}/profile.json`}>citation profiles</a>{' '}
+		list every registered locator of this work.
 	</p>
 
 	<h2>Mappings ({mappings.length})</h2>
@@ -187,7 +175,7 @@ const alternativeLabels = work.alternative_labels ?? [];
 		<ul class="reg-list">
 			{mappings.map((m) => (
 				<li>
-					<a href={`/id/mapping/${uuidOf(m.id)}/`}>
+					<a href={`/id/mapping/${keyOf(m.id)}/`}>
 						<span class="reg-tag">{m.relation}</span>
 					</a>{' '}
 					<a href={m.target.identifier}>{m.target.identifier}</a>
@@ -205,7 +193,7 @@ const alternativeLabels = work.alternative_labels ?? [];
 				<ul class="reg-list">
 					{preview.map((r) => (
 						<li>
-							<a href={`/id/ref/${uuidOf(r.id)}/`}>
+							<a href={`/id/ref/${keyOf(r.id)}/`}>
 								<code>{r.locator}</code>
 							</a>{' '}
 							{multiSystem && (

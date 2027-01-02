@@ -11,7 +11,7 @@
 // three applies.
 //
 // Markup and styling stay with each template: `src/components/Tombstone.astro`
-// carries a scoped `<style>`, and `src/pages/id/ref/[uuid]/index.astro` styles
+// carries a scoped `<style>`, and `src/pages/id/ref/[key]/index.astro` styles
 // the same banner from `public/assets/record.css` instead, because a `<style>`
 // block on 200,000 reference pages is what that template exists to avoid (#100).
 // Only the wording and the derivation live here.

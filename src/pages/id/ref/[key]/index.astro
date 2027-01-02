@@ -7,7 +7,7 @@ import {
 	loadReferences,
 	loadWorks,
 	loadSystems,
-	uuidOf,
+	keyOf,
 } from '../../../../lib/registry.ts';
 import { spdxLicenseLabel } from '../../../../lib/license.ts';
 import {
@@ -39,7 +39,7 @@ export async function getStaticPaths() {
 		const work = worksByKey.get(ref.work_key);
 		const system = systemsByKey.get(ref.citation_system_key);
 		return {
-			params: { uuid: uuidOf(ref.id) },
+			params: { key: keyOf(ref.id) },
 			props: {
 				ref,
 				work,
@@ -56,7 +56,7 @@ const systemLabel = system?.preferred_label ?? ref.citation_system_key;
 const pageTitle = multiSystem
 	? `${workLabel} ${ref.locator} (${systemLabel})`
 	: `${workLabel} ${ref.locator}`;
-const jsonHref = `/id/ref/${uuidOf(ref.id)}.json`;
+const jsonHref = `/id/ref/${keyOf(ref.id)}.json`;
 // Grouped by language, in the order the resolver targets are authored.
 const targets = ref.resolver_targets
 	.slice()

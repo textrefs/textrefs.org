@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { fixtureRegistry } from '../src/lib/registry.fixture.ts';
 
 type JsonObject = Record<string, unknown>;
 
@@ -131,4 +132,13 @@ test('a resolver target still requires url and access', () => {
 	const validate = validatorFor('ResolverTargetEntry');
 	assert.equal(validate({ url: 'https://example.org/' }), false);
 	assert.equal(validate({ access: 'open' }), false);
+});
+
+test('the contract accepts a served reference and a served profile document', () => {
+	const reference = validatorFor('CanonicalReference');
+	for (const ref of fixtureRegistry.references)
+		assert.ok(reference(ref), JSON.stringify(reference.errors));
+	const profiles = validatorFor('WorkProfiles');
+	for (const doc of fixtureRegistry.profiles)
+		assert.ok(profiles(doc), JSON.stringify(profiles.errors));
 });

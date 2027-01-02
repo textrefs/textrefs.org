@@ -12,19 +12,13 @@ const isExcluded = buildSitemapExclusion();
 
 test('draft record pages are excluded', () => {
 	assert.equal(isExcluded('/id/system/fixture-alternate/'), true);
-	assert.equal(
-		isExcluded('/id/ref/00000000-0000-5000-8000-000000000003/'),
-		true,
-	);
+	assert.equal(isExcluded('/id/ref/fixture.work:fixture-alternate:1/'), true);
 });
 
 test('active record pages are kept', () => {
 	assert.equal(isExcluded('/id/work/fixture.work/'), false);
 	assert.equal(isExcluded('/id/system/fixture-section/'), false);
-	assert.equal(
-		isExcluded('/id/ref/00000000-0000-5000-8000-000000000001/'),
-		false,
-	);
+	assert.equal(isExcluded('/id/ref/fixture.work:fixture-section:1/'), false);
 });
 
 test('documentation pages are kept', () => {
@@ -41,8 +35,6 @@ test('paginated reference browsers follow their work', () => {
 test('every cite alias is excluded, whatever its record status', () => {
 	// A `/cite/` page redirects to a canonical `/id/` URL, so it is never a
 	// destination — not even when the record it points at is active.
-	assert.equal(isExcluded('/cite/fixture.work/fixture-alternate/1/'), true);
-	assert.equal(isExcluded('/cite/fixture.work/fixture-section/1/'), true);
 	assert.equal(isExcluded('/cite/fixture.work/1/'), true);
 });
 
@@ -63,9 +55,7 @@ test('draft record IRIs are collected across every record type', () => {
 	const draft = draftRecordIris();
 	assert.ok(draft.has('https://textrefs.org/id/system/fixture-alternate'));
 	assert.ok(
-		draft.has(
-			'https://textrefs.org/id/ref/00000000-0000-5000-8000-000000000003',
-		),
+		draft.has('https://textrefs.org/id/ref/fixture.work:fixture-alternate:1'),
 	);
 	assert.ok(!draft.has('https://textrefs.org/id/work/fixture.work'));
 });

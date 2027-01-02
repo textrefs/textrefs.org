@@ -2,16 +2,16 @@ import type { CompiledRegistry } from '../../scripts/compile.js';
 
 const fixtureWorkIri = 'https://textrefs.org/id/work/fixture.work';
 const fixtureRefIri =
-	'https://textrefs.org/id/ref/00000000-0000-5000-8000-000000000001';
+	'https://textrefs.org/id/ref/fixture.work:fixture-section:1';
 // Same locator (`1`) under a second, non-preferred citation system — the case
 // ADR-0005 exists for. Distinct identity, distinct IRI, no bare alias.
 const fixtureAltRefIri =
-	'https://textrefs.org/id/ref/00000000-0000-5000-8000-000000000003';
+	'https://textrefs.org/id/ref/fixture.work:fixture-alternate:1';
 // A retired reference, superseded by the active one. Specification §12 keeps
 // its identifier resolving as a tombstone, so `/find/` and the record page both
 // have a tombstone branch to render under `build:fast` (#149).
 const fixtureRetiredRefIri =
-	'https://textrefs.org/id/ref/00000000-0000-5000-8000-000000000005';
+	'https://textrefs.org/id/ref/fixture.work:fixture-section:2';
 
 export const fixtureRegistry: CompiledRegistry = {
 	works: [
@@ -166,16 +166,47 @@ export const fixtureRegistry: CompiledRegistry = {
 			modified: '2026-01-01',
 		},
 	],
-	aliases: {
-		'fixture.work/fixture-section/1': fixtureRefIri,
-		'fixture.work/1': fixtureRefIri,
-		'fixture.work/fixture-alternate/1': fixtureAltRefIri,
-		// The compiler mints both aliases for a preferred-system block at any
-		// status, so a retired reference keeps them.
-		'fixture.work/fixture-section/2': fixtureRetiredRefIri,
-		'fixture.work/2': fixtureRetiredRefIri,
-		'https://example.org/fixture-work': fixtureWorkIri,
-		'https://example.org/about-fixture-work': fixtureWorkIri,
-	},
+	// What the compiler derives from the records above. `standard/resolve.test.ts`
+	// checks that the two agree. Locator 2 is the status exception.
+	profiles: [
+		{
+			work_key: 'fixture.work',
+			preferred_citation_system_key: 'fixture-section',
+			profiles: {
+				'fixture-section': {
+					status: 'active',
+					created: '2026-01-01',
+					modified: '2026-01-01',
+					runs: [{ prefix: '', from: 1, to: 2 }],
+					locators: [],
+					exceptions: {
+						'2': { status: 'deprecated', superseded_by: fixtureRefIri },
+					},
+				},
+				'fixture-alternate': {
+					status: 'draft',
+					created: '2026-01-01',
+					modified: '2026-01-01',
+					runs: [],
+					locators: ['1'],
+					exceptions: {},
+				},
+			},
+		},
+		{
+			work_key: 'fixture.draft',
+			preferred_citation_system_key: 'fixture-section',
+			profiles: {
+				'fixture-section': {
+					status: 'draft',
+					created: '2026-01-01',
+					modified: '2026-01-01',
+					runs: [],
+					locators: [],
+					exceptions: {},
+				},
+			},
+		},
+	],
 	warnings: 0,
 };

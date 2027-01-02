@@ -9,6 +9,7 @@ import starlightBlog from 'starlight-blog';
 import sitemap from '@astrojs/sitemap';
 import { buildSitemapExclusion } from './src/lib/sitemap.ts';
 import citeDev from './src/integrations/cite-dev.ts';
+import referenceJsonFiles from './src/integrations/reference-json.ts';
 
 const siteDomain = process.env.SITE_DOMAIN ?? 'textrefs.org';
 const site = siteDomain.startsWith('http')
@@ -24,6 +25,7 @@ export default defineConfig({
 		// `/cite/` has no route: `scripts/compile.ts` writes the redirect pages
 		// after `astro build`. This serves them in `astro dev` only.
 		citeDev(),
+		referenceJsonFiles(),
 		// Declared explicitly so the sitemap can drop the pages `src/lib/sitemap.ts`
 		// rules out; Starlight adds `@astrojs/sitemap` with default options only
 		// when the project has not already registered it.

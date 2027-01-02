@@ -4,7 +4,7 @@ import {
 	loadWorks,
 	loadReferences,
 	REFS_PER_PAGE,
-	uuidOf,
+	keyOf,
 } from '../../../../../lib/registry.ts';
 import { UNSTABLE_BANNER } from '../../../../../lib/banner.ts';
 
@@ -89,7 +89,7 @@ const to = Math.min(page * pageSize, total);
 	<ul class="reg-list">
 		{refs.map((r) => (
 			<li>
-				<a href={`/id/ref/${uuidOf(r.id)}/`}>
+				<a href={`/id/ref/${keyOf(r.id)}/`}>
 					<code>{r.locator}</code>
 				</a>{' '}
 				{multiSystem && (

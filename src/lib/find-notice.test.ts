@@ -10,8 +10,7 @@ import {
 import { DEPRECATED_DETAIL, NO_SUCCESSOR } from './record-status.js';
 import { Status } from '../../standard/schema/common.js';
 
-const SUCCESSOR =
-	'https://textrefs.org/id/ref/00000000-0000-5000-8000-000000000001';
+const SUCCESSOR = 'https://textrefs.org/id/ref/fixture.work:fixture-section:1';
 const RETIRED = ['deprecated', 'withdrawn', 'blocked'];
 
 /** The sentence a reader ends up with, as the card renders it. */

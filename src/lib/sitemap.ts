@@ -28,9 +28,6 @@ import {
 
 /**
  * The IRIs of every record still at `draft`.
- *
- * Shared with `/cite/`, whose alias pages carry no status of their own: an
- * alias is `draft` exactly when the record it redirects to is.
  */
 export function draftRecordIris(): Set<string> {
 	const iris = new Set<string>();

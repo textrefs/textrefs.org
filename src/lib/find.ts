@@ -7,31 +7,30 @@
 //     bundled `<script>`, so anything it pulls in travels with it. It must
 //     therefore never touch `./registry.js` (which imports the compiler) or
 //     `standard/schema/` (which imports Zod). The input types below are
-//     declared structurally for that reason, the way `alias-index.ts` declares
-//     `IndexedWork`.
+//     declared structurally for that reason.
 //  2. It is testable. The repository has no Astro component test harness, so
 //     `src/lib/*.test.ts` is where registry-shaped logic is pinned.
 //
 // Resolution runs in two stages, because the two halves of the answer live in
 // two different files. `/reg/works.json` names a work's PREFERRED citation
 // system and nothing else — a work may declare `additional_systems`, and the
-// compiled `Work` record drops them. Only `/reg/work/{key}/aliases.json` lists
+// compiled `Work` record drops them. Only `/reg/work/{key}/profile.json` lists
 // every system a work actually carries references under. So:
 //
 //   interpret()      picks the work and splits off the locator, from the small
 //                    collections alone.
-//   resolveInIndex() decides system and identity, once the caller has fetched
-//                    that work's alias index.
+//   resolveInProfiles() decides system and identity, once the caller has
+//                    fetched that work's profile document.
 //
-// Splitting there keeps the large fetch lazy: an alias index runs from 68 KB
-// (Republic) to 1.18 MB (Tanakh), and nothing may fetch one before a single
-// work is identified.
+// Splitting there keeps the second fetch lazy: nothing fetches a profile before
+// a single work is identified.
 
-import type { WorkAliasIndex } from './alias-index.js';
+import type { WorkProfiles } from '../../standard/schema/citation-profile.js';
 import { byKey } from './collection.js';
-// `standard/iri.js` is dependency-free by design, so importing it here does not
-// breach the rule stated above about what may travel into the browser bundle.
-import { refIri } from '../../standard/iri.js';
+// Neither module imports Zod or the compiler at runtime, so importing them here
+// does not breach the rule stated above about the browser bundle.
+import { refKey } from '../../standard/iri.js';
+import { hasLocator, indexProfile } from '../../standard/resolve.js';
 
 export type FindCreator =
 	| { kind: 'person'; family: string; given?: string }
@@ -69,8 +68,8 @@ export interface FindSystem {
  * separated words, so a hyphen or a dot in a title never has to be typed.
  *
  * A locator is NEVER passed through here. `1Cor.1.1` and `514a` depend on their
- * dots and their case, and ADR-0002 seeds reference identity on the exact
- * locator string.
+ * dots and their case, and the exact locator string is part of the identifier
+ * (ADR-0008).
  */
 export function normalizeLabel(value: string): string {
 	return value
@@ -141,8 +140,8 @@ export interface ParsedQuery {
  *
  * `locatorIsWellFormed` reports whether any system's `locator_regex` accepts the
  * candidate. It is a shape test across the whole registry, not a decision about
- * one work — a work's own systems are not knowable until its alias index is
- * fetched.
+ * one work — a work's own systems are not knowable until its profile
+ * document is fetched.
  */
 export function parseQuery(
 	query: string,
@@ -368,7 +367,7 @@ export type Interpretation =
  *
  * `resolvable` is deliberately not called `resolved`. It names a work and a
  * locator string; it does not name a citation system and it does not name a
- * UUID. Both of those come from `resolveInIndex`.
+ * reference. Both of those come from `resolveInProfiles`.
  */
 export function interpret(
 	query: string,
@@ -443,71 +442,59 @@ export function interpret(
 }
 
 // ---------------------------------------------------------------------------
-// Stage two: resolve inside one work's alias index
+// Stage two: resolve inside one work's citation profiles
 // ---------------------------------------------------------------------------
+
+/** One reference, named by the system it belongs to and its identifier key. */
+export interface ReferenceHit {
+	systemKey: string;
+	/** `{work_key}:{citation_system_key}:{locator}` */
+	key: string;
+}
 
 export type Resolution =
 	/** Exactly one of the work's systems holds this locator. */
-	| { kind: 'resolved'; uuid: string; systemKey: string }
+	| ({ kind: 'resolved' } & ReferenceHit)
 	/**
 	 * More than one does. ADR-0005: the same string under two systems denotes a
 	 * different passage, so the caller must ask rather than pick.
 	 */
-	| { kind: 'ambiguous-system'; options: { systemKey: string; uuid: string }[] }
+	| { kind: 'ambiguous-system'; options: ReferenceHit[] }
 	/** Well formed for this work, but no such reference is registered. */
 	| { kind: 'not-in-registry'; locator: string; validUnder: string[] }
 	/** No system this work uses accepts the locator's shape. */
 	| { kind: 'locator-invalid'; locator: string; workSystems: string[] };
 
 /**
- * Look a locator up in one work's alias index.
+ * Look a locator up in one work's citation profiles.
  *
- * The lookup is exact. No normalization, no case folding, no near miss: ADR-0002
- * seeds a reference UUID on the `(work_key, citation_system_key, locator)` tuple
- * verbatim, so a fuzzy hit here would invent an identity. Fuzzy matching helps
- * find a work and stops there.
+ * The lookup is exact. No normalization, no case folding, no near miss: the
+ * locator is part of the identifier verbatim (ADR-0008), so a fuzzy hit here
+ * would invent an identity. Fuzzy matching helps find a work and stops there.
  *
- * The index is also the only place that lists every citation system a work
- * carries references under, which is why the shape check happens here and not
- * in `interpret`.
+ * The document is also the only place that lists every citation system of a
+ * work, which is why the shape check happens here and not in `interpret`.
  */
-export function resolveInIndex(
-	index: WorkAliasIndex,
+export function resolveInProfiles(
+	doc: WorkProfiles,
 	locator: string,
 	systems: readonly FindSystem[],
 ): Resolution {
-	const workSystems = Object.keys(index.refs).sort();
+	// The preferred system leads, so a caller that renders a list puts the
+	// work's default first (ADR-0005).
+	const preferred = doc.preferred_citation_system_key;
+	const workSystems = Object.keys(doc.profiles).sort((a, b) =>
+		a === preferred ? -1 : b === preferred ? 1 : a.localeCompare(b),
+	);
 
 	const hits = workSystems
+		.filter((key) => hasLocator(indexProfile(doc.profiles[key]), locator))
 		.map((systemKey) => ({
 			systemKey,
-			uuid: Object.prototype.hasOwnProperty.call(index.refs[systemKey], locator)
-				? index.refs[systemKey][locator]
-				: undefined,
-		}))
-		.filter(
-			(h): h is { systemKey: string; uuid: string } => h.uuid !== undefined,
-		);
-
-	if (hits.length === 1) {
-		return {
-			kind: 'resolved',
-			uuid: hits[0].uuid,
-			systemKey: hits[0].systemKey,
-		};
-	}
-	if (hits.length > 1) {
-		// The preferred system leads, so a caller that renders the list puts the
-		// work's default first (ADR-0005).
-		const options = [...hits].sort((a, b) =>
-			a.systemKey === index.preferred_citation_system_key
-				? -1
-				: b.systemKey === index.preferred_citation_system_key
-					? 1
-					: a.systemKey.localeCompare(b.systemKey),
-		);
-		return { kind: 'ambiguous-system', options };
-	}
+			key: refKey(doc.work_key, systemKey, locator),
+		}));
+	if (hits.length === 1) return { kind: 'resolved', ...hits[0] };
+	if (hits.length > 1) return { kind: 'ambiguous-system', options: hits };
 
 	const validUnder = workSystems.filter((systemKey) => {
 		const system = systems.find((s) => s.key === systemKey);
@@ -517,9 +504,4 @@ export function resolveInIndex(
 		return { kind: 'locator-invalid', locator, workSystems };
 	}
 	return { kind: 'not-in-registry', locator, validUnder };
-}
-
-/** The canonical TextRefs URI of a reference. */
-export function referenceIri(uuid: string): string {
-	return refIri(uuid);
 }

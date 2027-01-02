@@ -1,49 +1,34 @@
 ---
 title: Identifier syntax
-description: How TextRefs canonical-reference identifiers are deterministically generated.
+description: How TextRefs identifiers are built, split, and spelled.
 maturity: working-draft
 sidebar:
   order: 3
 ---
 
-TextRefs canonical-reference identifiers use deterministic UUID v5 generation. The algorithm is intentionally strict so that independent implementations produce identical identifiers from the same input.
-
-## Purpose of determinism
-
-Deterministic identity means anyone holding the semantic identity tuple — `work_key`, `citation_system_key`, and the canonical `locator` — can compute the registry UUID offline, without a lookup. The registry remains authoritative for which locators are canonical and attested: a computed UUID identifies a reference, but only a registered `CanonicalReference` makes it a valid TextRefs reference (see [Specification §14](/standard/specification/#14-validation-requirements)). See [ADR-0002](https://github.com/textrefs/textrefs.org/blob/main/decisions/ADR-0002-uuid-seed-semantic-identity.md) for the rationale.
-
-## Namespace
-
-The TextRefs reference namespace UUID is:
+The identifier of a canonical reference is readable. It joins the work key, the citation system key and the locator with colons:
 
 ```text
-b1a3670e-2ac7-544c-a1b9-396e0dc193f7
+https://textrefs.org/id/ref/{work_key}:{citation_system_key}:{locator}
 ```
 
-This namespace is derived from `uuidv5(uuid.NAMESPACE_DNS, "textrefs.org/reference")` and is frozen for `v0.1.0-draft`. (`NAMESPACE_DNS` here is only a frozen UUID constant used as salt; UUIDv5 treats its name input as opaque bytes, so the slash in the name string is intentional and valid.)
-
-## Seed sequence
-
-The UUID seed string is the following three-field sequence, in this exact order:
+For example, Plato, _Republic_ 514a in Stephanus pagination is:
 
 ```text
-work_key
-citation_system_key
-locator
+https://textrefs.org/id/ref/plato.republic:stephanus:514a
 ```
 
-Serialization rules:
+Anyone who knows the three fields can build the identifier offline. The registry stays the authority on which locators exist: only a registered `CanonicalReference` makes an identifier valid (see [Specification §14](/standard/specification/#14-validation-requirements)). [ADR-0008](https://github.com/textrefs/textrefs.org/tree/main/decisions) gives the rationale.
 
-- Encode the seed as UTF-8.
-- Join the three values with a single line feed character, `U+000A`.
-- Use each field exactly as normalized, with no leading or trailing whitespace.
-- End the seed after `locator`, with no final trailing line feed.
-- Use the registry key fields themselves; labels, URIs, aliases, and external identifiers belong in metadata or mappings.
-- Each field MUST already be normalized by its owning profile before UUID generation.
+## Build and split an identifier
+
+- To build an identifier, join the three fields with single colons. Do not encode the colons.
+- To split an identifier, cut it at the first two colons. A key cannot contain a colon, but a locator can: `quran:quran-sura-verse:2:255` has the locator `2:255`.
+- Use the registry keys themselves. Labels, aliases and external identifiers are not part of an identifier.
 
 ## Flat key syntax
 
-`work_key` and `citation_system_key` are flat, opaque registry keys. Treat the whole string as the identifier when validating records, generating UUIDs, and constructing TextRefs URIs.
+`work_key` and `citation_system_key` are flat, opaque registry keys. Treat the whole string as the identifier when you validate records and build TextRefs URIs.
 
 Keys MUST match this regular expression:
 
@@ -55,53 +40,22 @@ Keys therefore MUST start with a lowercase letter or digit and contain only ASCI
 
 The canonical Work URI is `https://textrefs.org/id/work/{work_key}`. The canonical CitationSystem URI is `https://textrefs.org/id/system/{citation_system_key}`. In both cases the key occupies exactly one URI path segment.
 
-## Unicode normalization
+## Locator spelling
 
-Deterministic identifiers depend on byte-identical seed strings. Before validation and UUID generation:
-
-- `work_key` and `citation_system_key` MUST follow the flat key syntax above.
-- `locator` MUST be normalized to Unicode NFC.
-- `locator` MUST NOT contain leading or trailing whitespace, control characters, or internal whitespace unless the citation-system profile explicitly allows it.
-- Implementations MUST NOT apply NFKC, case folding, digit folding, punctuation folding, transliteration, or script conversion unless the citation-system profile explicitly defines that rule.
-- Profiles for mixed-script locators MUST state the allowed scripts and enforce them through `locator_regex`.
-- The `locator` stored on a `CanonicalReference` is the canonical spelling defined by the citation-system profile. Non-canonical spellings MUST be rejected at validation time, never silently folded into the canonical form.
-- A profile change that would alter the canonical spelling of any accepted locator changes reference identity. It MUST be handled as a registry migration (pre-1.0), a breaking registry release, or — when the distinction is genuinely semantic — a new `citation_system_key`. It MUST NOT be applied silently.
-
-The seed bytes used for UUID v5 generation are ASCII-restricted (keys) and NFC-normalized UTF-8 (locators). This is independent of whether downstream TextRefs identifiers are expressed as URIs ([RFC 3986](https://www.rfc-editor.org/rfc/rfc3986)) or IRIs ([RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)).
-
-## Example
-
-Input tuple:
+A `locator` MUST match this regular expression, and it MUST NOT end in `.` or `.json`:
 
 ```text
-work_key = plato.republic
-citation_system_key = stephanus
-locator = 514a
+^[A-Za-z0-9][A-Za-z0-9._:-]*$
 ```
 
-Seed string:
-
-```text
-plato.republic
-stephanus
-514a
-```
-
-Result:
-
-```text
-dc799d4b-9b17-5d76-85aa-dfd001c5321d
-```
-
-Canonical URI:
-
-```text
-https://textrefs.org/id/ref/dc799d4b-9b17-5d76-85aa-dfd001c5321d
-```
+- A `locator` MUST also match the `locator_regex` of its citation system.
+- The `locator` on a `CanonicalReference` is the canonical spelling that the citation system defines. An implementation MUST reject any other spelling. It MUST NOT fold case, digits or punctuation into the canonical form.
+- A tradition that writes its locators outside ASCII MUST define one ASCII spelling in its citation-system profile.
+- A profile change that alters the canonical spelling of an accepted locator changes reference identity. It MUST be handled as a registry migration (pre-1.0), a breaking registry release, or a new `citation_system_key`. It MUST NOT be applied silently.
 
 ## MappingAssertion seed
 
-`MappingAssertion` identifiers are also deterministic UUID v5, derived from the assertion's content so that recompiling the same source produces a byte-identical record.
+`MappingAssertion` identifiers are deterministic UUID v5 ([RFC 9562](https://www.rfc-editor.org/rfc/rfc9562)), derived from the assertion's content so that recompiling the same source produces a byte-identical record.
 
 The mapping namespace UUID is:
 
@@ -109,9 +63,9 @@ The mapping namespace UUID is:
 f16bb214-4241-549d-ad41-7b011f02befb
 ```
 
-This namespace is derived from `uuidv5(uuid.NAMESPACE_DNS, "textrefs.org/mapping")` and is frozen for `v0.1.0-draft`. (As above, `NAMESPACE_DNS` is a frozen salt constant; the name input is opaque bytes, not a DNS label.)
+This namespace is derived from `uuidv5(uuid.NAMESPACE_DNS, "textrefs.org/mapping")` and is frozen. (`NAMESPACE_DNS` is a frozen salt constant; the name input is opaque bytes, not a DNS label.)
 
-The seed string is the following three-field sequence, joined with single line feed characters and no trailing newline:
+The seed string is the following three-field sequence, encoded as UTF-8 and joined with single line feed characters and no trailing newline:
 
 ```text
 subject
@@ -125,8 +79,8 @@ The canonical URI is `https://textrefs.org/id/mapping/{uuid}`.
 
 ## Immutability
 
-Once a deterministic identifier is published at status `active`, it is permanent. If a promoted record is found to be wrong, it MUST be marked `deprecated`, `withdrawn`, or `blocked`; the original URI MUST remain dereferenceable as a tombstone.
+Once an identifier is published at status `active`, it is permanent. If a promoted record is found to be wrong, it MUST be marked `deprecated`, `withdrawn`, or `blocked`; the original URI MUST remain dereferenceable as a tombstone.
 
-Records at status `draft` are exempt: they MAY be corrected or retracted without a tombstone, and a retracted draft IRI simply ceases to resolve (see [Specification §11](/standard/specification/#11-identifier-policy) and [Versioning](/standard/versioning/#draft-records-and-retraction)). Because identity is deterministic, a retracted tuple that is later re-proposed regains the same UUID by construction.
+Records at status `draft` are exempt: they MAY be corrected or retracted without a tombstone, and a retracted draft IRI simply ceases to resolve (see [Specification §11](/standard/specification/#11-identifier-policy) and [Versioning](/standard/versioning/#draft-records-and-retraction)). A retracted tuple that is later proposed again gets the same identifier.
 
 See [Specification §11](/standard/specification/#11-identifier-policy) for the normative identifier policy.

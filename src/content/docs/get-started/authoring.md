@@ -7,7 +7,7 @@ sidebar:
 
 Hand-authored YAML lives in the separate [`textrefs/registry`](https://github.com/textrefs/registry) repository. This repo mounts it as a git submodule at `data/`. After cloning, run `git submodule update --init --recursive`. See [`CONTRIBUTING.md`](https://github.com/textrefs/textrefs.org/blob/main/CONTRIBUTING.md) for the full workflow. Contributors edit `data/works/{work_key}.yaml` and `data/systems/{system_key}.yaml` there.
 
-`npm run build:data` produces the compiled registry from the pinned submodule pointer. The compiled registry holds Works, CitationSystems, CanonicalReferences, and MappingAssertions. The command writes them as JSONL resources under `dist/dump/`, together with the alias table `aliases.json.gz` and the descriptor `datapackage.json`. Published dumps are attached to TextRefs Standard releases and site releases. They are also archived long-term in the [TextRefs Zenodo community](https://zenodo.org/communities/textrefs/) with citable DOIs.
+`npm run build:data` produces the compiled registry from the pinned submodule pointer. The compiled registry holds Works, CitationSystems, CanonicalReferences, and MappingAssertions. The command writes them as JSONL resources under `dist/dump/`, together with the descriptor `datapackage.json`. Published dumps are attached to TextRefs Standard releases and site releases. They are also archived long-term in the [TextRefs Zenodo community](https://zenodo.org/communities/textrefs/) with citable DOIs.
 
 This page documents the YAML format.
 
@@ -152,7 +152,7 @@ Rules:
 - Keep each entry unique inside the work. Do not repeat the `preferred_label`. The compiler rejects both.
 - Two different works may share an entry. `Ethics` fits Aristotle and Spinoza. This is allowed.
 - Omit the key when there is nothing to add. Do not author an empty list.
-- The field never changes an identifier. It is not part of any UUID seed, so you may add or correct a label at any time.
+- The field never changes an identifier. It is not part of any identifier, so you may add or correct a label at any time.
 
 Do not put these in the list:
 
@@ -372,7 +372,7 @@ Multiple `references_range` entries on one work are concatenated. Combine them w
 
 ## Additional citation systems and reference_status
 
-The top-level `citation_system:` block is the work's **preferred** system. Its references also get the bare `/cite/{work_key}/{locator}/` alias. It is also what `Work.preferred_citation_system_key` points at in the compiled record. A work MAY carry `additional_systems:` as well: a list of fallback blocks, each with its own `citation_system:`, `resolvers:`, `references:`, and `references_range:`, scoped exactly like the top-level block:
+The top-level `citation_system:` block is the work's **preferred** system. Its references also get the short `/cite/{work_key}/{locator}/` alias. It is also what `Work.preferred_citation_system_key` points at in the compiled record. A work MAY carry `additional_systems:` as well: a list of fallback blocks, each with its own `citation_system:`, `resolvers:`, `references:`, and `references_range:`, scoped exactly like the top-level block:
 
 ```yaml
 work:
@@ -455,27 +455,27 @@ Name your capture groups deliberately. Every URL template in every work that use
 - the locator has numeric `chapter` and `verse` groups;
 - at least one resolver needs the global counter.
 
-Add `separator:` when the tradition does not join the parts of a locator with a full stop. The Qurʾān is cited `2:255`, so its system declares `separator: ':'`. Every multi-part `references_range` kind then expands with that separator. The default is `.`. The separator MUST NOT contain `/`, because no locator may contain it.
+Add `separator:` when the tradition does not join the parts of a locator with a full stop. The Qurʾān is cited `2:255`, so its system declares `separator: ':'`. Every multi-part `references_range` kind then expands with that separator. The default is `.`. The separator MUST follow the [locator spelling](/standard/identifier-syntax/#locator-spelling).
 
 ## Building, validating, and previewing
 
 ```sh
-npm run compile:data    # expand YAML → JSONL resources, aliases.json.gz, and datapackage.json under dist/dump/
+npm run compile:data    # expand YAML → JSONL resources and datapackage.json under dist/dump/
 npm run validate:data   # check every record against the canonical Zod schemas
 npm run build:data      # both, in order
 npm run dev             # browse at http://localhost:4321/reg/ ; records live under /id/
 ```
 
-The compiler is deterministic. Re-running `compile:data` against unchanged source produces zero diff. `MappingAssertion` and `CanonicalReference` UUIDs are derived from content, per [Identifier syntax](/standard/identifier-syntax/). The same YAML therefore always produces the same identifiers.
+The compiler is deterministic. Re-running `compile:data` against unchanged source produces zero diff. Every identifier is derived from content, per [Identifier syntax](/standard/identifier-syntax/). The same YAML therefore always produces the same identifiers.
 
 ## What lives where
 
 - `/id/work/{key}/`: a Work's canonical landing page (mappings, references, citation systems). A sibling `/id/work/{key}.json` serves the same record as JSON-LD.
 - `/id/system/{key}/`: a CitationSystem's canonical landing page (description, regex, works using it with reference counts). Plus `/id/system/{key}.json`.
-- `/id/ref/{uuid}/`: a CanonicalReference page with every resolver target. Plus `/id/ref/{uuid}.json`.
+- `/id/ref/{work_key}:{citation_system_key}:{locator}/`: a CanonicalReference page with every resolver target. Plus the `.json` sibling.
 - `/id/mapping/{uuid}/`: a MappingAssertion page. Plus `/id/mapping/{uuid}.json`.
 - `/reg/`: the human registry browser (filter works and citation systems, then browse paginated reference lists from work pages).
-- `/cite/{work_key}/{citation_system_key}/{locator}/`: qualified short alias, minted for every reference.
-- `/cite/{work_key}/{locator}/`: a bare short alias, minted only for a work's preferred citation system. It MAY be retargeted if that preference changes.
+- `/reg/work/{key}/profile.json`: the citation profiles of a work, which list every registered locator.
+- `/cite/{work_key}/{locator}/`: a short alias, only for a work's preferred citation system. It MAY be retargeted if that preference changes.
 
-A reader who types `https://textrefs.org/cite/plato.republic/stephanus/514a` (qualified) or `https://textrefs.org/cite/plato.republic/514a` (bare) lands on the same canonical reference page. The compiler generates the alias index alongside the records, and publishes it at `/reg/work/{work_key}/aliases.json` and `/dump/aliases.json.gz`. See [URL layout](/get-started/url-layout/) for the full four-prefix model and alias-permanence rules.
+A reader who types `https://textrefs.org/cite/plato.republic/514a` lands on the canonical reference page. See [URL layout](/get-started/url-layout/) for the full four-prefix model and alias-permanence rules.

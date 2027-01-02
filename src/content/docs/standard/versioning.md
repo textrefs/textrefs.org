@@ -14,7 +14,7 @@ TextRefs versions three things that move at different speeds, and archives each 
 | Registry data        | `textrefs/registry`       | `vYYYY.MM.N`                   | TextRefs Registry                 |
 | Data-package version | inside `datapackage.json` | SemVer **without** leading `v` | (carried within registry deposit) |
 
-The release tag and the spec document's own version string (e.g. `0.1.0-draft` in `specification.md`) are independent labels, not aliases: the tag marks the site repository's release, the document version marks the spec's own maturity, and the two are not required to read identically.
+The release tag and the spec document's own version string (e.g. `0.2.0-draft` in `specification.md`) are independent labels, not aliases: the tag marks the site repository's release, the document version marks the spec's own maturity, and the two are not required to read identically.
 
 The site repository couples the spec, JSON-LD context, Zod schemas, and Astro site under a single tag because pre-1.0 the site is the spec's reference rendering; splitting them now would create empty changelogs and confuse Zenodo metadata. Registry data is decoupled — record changes flow on their own cadence — and lives in a separate repository because the [Zenodo–GitHub integration](https://docs.github.com/en/repositories/archiving-a-github-repository/referencing-and-citing-content) mints one concept DOI per repository. The two repositories are cross-linked via `.zenodo.json` `related_identifiers`.
 
@@ -39,7 +39,8 @@ Transitions:
 
 ## SemVer rules for data packages
 
-- Breaking schema changes require a **major** version increment.
+- Breaking schema changes require a **major** version increment from `1.0.0` onward.
+- During `0.x`, a breaking change requires a **minor** version increment. `v0.2.0` changes every reference identifier in this way. The JSON Schema at `/schemas/v1/` can change in place during `0.x`.
 - Compatible new fields require a **minor** version increment.
 - Corrections that do not change schema shape require a **patch** increment.
 
@@ -53,7 +54,6 @@ dist/dump/works.jsonl
 dist/dump/citation-systems.jsonl
 dist/dump/references.jsonl.gz
 dist/dump/mappings.jsonl
-dist/dump/aliases.json.gz
 ```
 
 Registry exports are organized by object type. This gives consumers stable file names, simple streaming imports, and one predictable place to find each record type. Resolver targets are embedded in reference records. Relationships are represented inside records through standard fields such as `key`, `work_key`, `citation_system_key`, `subject`, and `target`.
@@ -70,7 +70,7 @@ Each `datapackage.json` MUST include:
 - `name`: `textrefs-registry`.
 - `version`: SemVer package version.
 - `licenses`: SPDX identifier `CC0-1.0` for registry data.
-- `resources`: one resource per published file, that is, each JSONL record file and the JSON alias table. Each resource carries `path`, `format`, `mediatype`, `encoding`, `bytes`, and a `sha256:` `hash` of the published file. A gzipped file also carries `compression: gz`.
+- `resources`: one resource per JSONL record file. Each resource carries `path`, `format`, `mediatype`, `encoding`, `bytes`, and a `sha256:` `hash` of the published file. A gzipped file also carries `compression: gz`.
 
 Resources SHOULD additionally carry a Frictionless `schema` with field descriptors. Exports through `v0.1.0` omit it: record shapes are normative in the [specification](/standard/specification/) and enforced by the compiler, and restating them as Frictionless descriptors is [tracked separately](https://github.com/textrefs/textrefs.org/issues/74). Validate against the published shapes, not against the data package alone.
 
@@ -80,13 +80,13 @@ Records do **not** carry their own SemVer. The registry is append-only from prom
 
 ## Draft records and retraction
 
-Records at status `draft` have not been promoted and carry no persistence promise ([Specification §11](/standard/specification/#11-identifier-policy)). A draft MAY be corrected — changing an identity field mints a different id, and the previous IRI ceases to resolve — or retracted, meaning the record is deleted outright. Retraction MUST NOT create a tombstone. Because identifiers are deterministic, a retracted tuple that is later re-proposed regains the same UUID; a reappearing id does not imply continuity of curation history.
+Records at status `draft` have not been promoted and carry no persistence promise ([Specification §11](/standard/specification/#11-identifier-policy)). A draft MAY be corrected — changing an identity field mints a different id, and the previous IRI ceases to resolve — or retracted, meaning the record is deleted outright. Retraction MUST NOT create a tombstone. A retracted tuple that is later proposed again gets the same identifier; a reappearing id does not imply continuity of curation history.
 
 Draft records appear in exports inside the same `.jsonl` files as their type, with `status` as the signal — the same convention tombstones use. Consumers MUST NOT rely on a draft record persisting across releases and SHOULD filter on `status` when they need only promoted records. Rendered draft pages SHOULD be clearly flagged and SHOULD be excluded from external search engine indexing. A registry's own search MAY list them, and SHOULD show the `draft` status beside each result.
 
 ## Tombstones and re-minted records
 
-Registry identity is permanent once promoted: the IRI of a `Work`, `CitationSystem`, `CanonicalReference`, or `MappingAssertion` MUST continue to resolve once the record has been published at status `active`. Re-minting a promoted record (renaming a key, correcting a locator that changes the content-derived UUID, splitting/merging records) MUST be expressed by **tombstoning** the old record and minting a successor.
+Registry identity is permanent once promoted: the IRI of a `Work`, `CitationSystem`, `CanonicalReference`, or `MappingAssertion` MUST continue to resolve once the record has been published at status `active`. Re-minting a promoted record (renaming a key, correcting a locator, splitting/merging records) MUST be expressed by **tombstoning** the old record and minting a successor.
 
 ### Schema
 
@@ -115,17 +115,13 @@ The compiler enforces these invariants, and fails the build on any violation:
 5. An `active` `CanonicalReference` MUST have an `active` `Work` and an `active` `CitationSystem` for its own `citation_system_key`. Works and systems are promoted to `active` before or together with whatever depends on them.
 6. An `active` `MappingAssertion` MUST take an `active` `Work` as its `subject`.
 
-Two further checks apply. A work MUST NOT declare the same citation system twice, checked when a source file is parsed, before any record is built. A `locator` MUST NOT contain `/`, checked per reference during emission — the alias grammar below distinguishes its two forms by segment count alone.
+Two further checks apply. A work MUST NOT declare the same citation system twice, checked when a source file is parsed, before any record is built. A `locator` MUST follow the [locator spelling](/standard/identifier-syntax/#locator-spelling), checked for each reference.
 
 ### Aliases vs. tombstones
 
-The compiler maintains a presentational alias map: multiple lookup paths pointing at the same canonical record. It publishes that map at `/dump/aliases.json.gz`, and one per-work slice of it at `/reg/work/{work_key}/aliases.json`. Publishing the map does not change the permanence rules below.
+An alias is a second path to a canonical record. The registry has one kind: `/cite/{work_key}/{locator}`. It resolves under the preferred citation system of the work ([Specification §6](/standard/specification/#6-work)). A system that is not preferred has no alias.
 
-- External identifiers.
-- `{work_key}/{citation_system_key}/{locator}` — a qualified alias, minted for every reference.
-- `{work_key}/{locator}` — a bare alias, minted only for a work's preferred citation system ([Specification §6](/standard/specification/#6-work)).
-
-Tombstones handle **identity** changes; aliases handle **presentation**, and the two MUST NOT be conflated. Bare aliases MAY be added, removed, or **retargeted**: changing a work's preferred citation system changes what its bare alias resolves to, including for active works. Qualified aliases and `/id/ref/{uuid}` identifiers are never retargeted.
+Tombstones handle **identity** changes; aliases handle **presentation**, and the two MUST NOT be conflated. Aliases MAY be added, removed, or **retargeted**: changing a work's preferred citation system changes what its alias resolves to, including for active works. An `/id/ref/` identifier is never retargeted.
 
 ## Rights and content guardrails
 

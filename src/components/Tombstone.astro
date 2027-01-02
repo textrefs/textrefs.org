@@ -17,7 +17,7 @@ interface Props {
 const { status, supersededBy } = Astro.props;
 
 // The copy and the two derivations live in `src/lib/record-status.ts`, with the
-// ADR-0004 reasoning behind them. `src/pages/id/ref/[uuid]/index.astro` renders
+// ADR-0004 reasoning behind them. `src/pages/id/ref/[key]/index.astro` renders
 // the same words in its own markup, and reads them from the same module (#100).
 ---
 
