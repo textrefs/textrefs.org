@@ -8,6 +8,8 @@ An open, persistent, machine-readable registry for canonical text references.
 [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-blue)](./LICENSE-CC-BY-SA.md)
 [![Data: CC0 1.0](https://img.shields.io/badge/data-CC0%201.0-blue)](./LICENSE-CC0.md)
 [![POSI: v2.0](https://img.shields.io/badge/POSI-v2.0-blue)](https://textrefs.org/association/posi/)
+[![DOI: TextRefs Standard](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25897543-blue)](https://doi.org/10.5281/zenodo.25897543)
+[![DOI: TextRefs Registry](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25897552-blue)](https://doi.org/10.5281/zenodo.25897552)
 [![GitHub issues](https://img.shields.io/github/issues/textrefs/textrefs.org.svg)](https://github.com/textrefs/textrefs.org/issues)
 [![GitHub stars](https://img.shields.io/github/stars/textrefs/textrefs.org.svg)](https://github.com/textrefs/textrefs.org/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/textrefs/textrefs.org.svg)](https://github.com/textrefs/textrefs.org/network)
@@ -99,10 +101,10 @@ Set the repository variable `SITE_DOMAIN` under GitHub Actions variables to the 
 
 If you cite TextRefs, use the metadata in [`CITATION.cff`](./CITATION.cff) — GitHub renders a "Cite this repository" button in the sidebar that reads from this file.
 
-Two distinct concept DOIs cover the project, minted via the [Zenodo GitHub integration](https://docs.github.com/en/repositories/archiving-a-github-repository/referencing-and-citing-content) once enabled:
+Two distinct concept DOIs cover the project, minted via the [Zenodo GitHub integration](https://docs.github.com/en/repositories/archiving-a-github-repository/referencing-and-citing-content):
 
-- **TextRefs Standard** (this repository) — cite for the specification, JSON-LD context, Zod schemas, and site. DOI badge will be added once the first `v*` tag is released.
-- **TextRefs Registry** ([`textrefs/registry`](https://github.com/textrefs/registry)) — cite for a specific registry data export. DOI badge will be added once the first `v*` tag is released there.
+- **TextRefs Standard** (this repository) — cite for the specification, JSON-LD context, Zod schemas, and site. Concept DOI: [10.5281/zenodo.25897543](https://doi.org/10.5281/zenodo.25897543).
+- **TextRefs Registry** ([`textrefs/registry`](https://github.com/textrefs/registry)) — cite for a specific registry data export. Concept DOI: [10.5281/zenodo.25897552](https://doi.org/10.5281/zenodo.25897552).
 
 Both deposits live in the [TextRefs Zenodo community](https://zenodo.org/communities/textrefs/).
 
