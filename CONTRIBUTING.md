@@ -130,7 +130,8 @@ Two release trains. The Zenodo–GitHub webhook MUST be enabled once per reposit
 6. Open a PR `staging → main` and squash-merge it. The squash message should be a conventional commit (`docs(release): vX.Y.Z` or similar) so the changelog stays clean.
 7. Tag `vX.Y.Z[-pre]` on `main`; push the tag.
 8. Verify the GitHub Release fires and Zenodo mints the version DOI.
-9. Fill the concept DOI into `CITATION.cff` `identifiers:` and the badge in `README.md` (once, after the first release).
+9. Merge `main` back into `staging` with a signed merge commit, and push it directly to `staging`. The tree must not change. A squash merge cannot do this: it discards the ancestry, and the next release PR then conflicts.
+10. Fill the concept DOI into `CITATION.cff` `identifiers:` and the badge in `README.md` (once, after the first release).
 
 **Registry** ([`textrefs/registry`](https://github.com/textrefs/registry)):
 
