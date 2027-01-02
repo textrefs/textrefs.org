@@ -117,11 +117,7 @@ The compiler enforces these invariants, and fails the build on any violation:
 
 Two further checks apply. A work MUST NOT declare the same citation system twice, checked when a source file is parsed, before any record is built. A `locator` MUST follow the [locator spelling](/standard/identifier-syntax/#locator-spelling), checked for each reference.
 
-### Aliases vs. tombstones
-
-An alias is a second path to a canonical record. The registry has one kind: `/cite/{work_key}/{locator}`. It resolves under the preferred citation system of the work ([Specification §6](/standard/specification/#6-work)). A system that is not preferred has no alias.
-
-Tombstones handle **identity** changes; aliases handle **presentation**, and the two MUST NOT be conflated. Aliases MAY be added, removed, or **retargeted**: changing a work's preferred citation system changes what its alias resolves to, including for active works. An `/id/ref/` identifier is never retargeted.
+An `/id/` identifier is never retargeted to a different record.
 
 ## Rights and content guardrails
 

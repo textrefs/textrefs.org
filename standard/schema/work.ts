@@ -41,8 +41,7 @@ export const WorkBase = AdminMetadata.extend({
 		})
 		.optional(),
 	// The citation system this work is cited under by default (ADR-0005). It
-	// governs the bare `/cite/{work}/{locator}` alias and default presentation
-	// only — it is identity-neutral and never affects how a fully qualified
+	// governs default presentation only — it is identity-neutral and never affects how a fully qualified
 	// reference validates or resolves. The compiler checks that it names a
 	// known CitationSystem.
 	preferred_citation_system_key: FlatKey,

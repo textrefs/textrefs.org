@@ -27,12 +27,3 @@ export const RegistryObject = z.discriminatedUnion('type', [
 	CanonicalReferenceBase,
 	MappingAssertionBase,
 ]);
-
-export const schemaByType = {
-	Work,
-	CitationSystem,
-	CanonicalReference,
-	MappingAssertion,
-} as const;
-
-export type RegistryObjectType = keyof typeof schemaByType;

@@ -1,6 +1,6 @@
 # ADR-0009: Derive references from citation profiles
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-02
 - **Deciders:** @maehr
 - **Tags:** spec, data-model

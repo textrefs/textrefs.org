@@ -20,7 +20,7 @@ import {
 } from '../standard/schema/index.js';
 import type { ResolverTargetEntry } from '../standard/schema/canonical-reference.js';
 import type { CitationProfile } from '../standard/schema/citation-profile.js';
-import { workIri, systemIri, mappingIri, iriToLocal } from '../standard/iri.js';
+import { workIri, systemIri, mappingIri } from '../standard/iri.js';
 import {
 	assertValidLocator,
 	buildReference,
@@ -29,7 +29,6 @@ import {
 	deriveLocatorVars,
 	expandRange,
 } from '../standard/resolve.js';
-import { isDraft } from '../src/lib/record-status.js';
 import {
 	parseSource,
 	SystemSource,
@@ -370,7 +369,7 @@ export function compileRegistry(dataRootOverride?: string): CompiledRegistry {
 				? { alternative_labels: src.work.alternative_labels }
 				: {}),
 			// The top-level `citation_system:` block is the preferred one
-			// (ADR-0005); the bare `/cite/{work}/{locator}` alias resolves under it.
+			// (ADR-0005).
 			preferred_citation_system_key: systemKey,
 			status: src.work.status,
 			created: src.work.created,
@@ -767,74 +766,6 @@ export function datapackageDescriptor(
 /** The filename of the descriptor itself, which no resource entry describes. */
 export const DATAPACKAGE_FILENAME = 'datapackage.json';
 
-/**
- * One `/cite/` redirect page, in 370 bytes.
- *
- * Four things earn their place, and nothing else does. The refresh performs the
- * redirect, because GitHub Pages serves no `Location` header. The canonical
- * link states the target for a client that ignores the refresh. The title and
- * the `lang` attribute keep the page at the WCAG 2.2 AA baseline the site
- * holds everywhere else (SC 2.4.2 and SC 3.1.1). The paragraph gives a person
- * a link to follow when nothing redirects them.
- *
- * `<html>`, `<head>` and `<body>` are implied and left out. The target is
- * spelled twice, not three times: as the link text it added 44 bytes a page,
- * and the reader already has it in the address bar.
- *
- * `target` is always a site path that `iriToLocal` produced, so it holds a
- * record type and a key in the restricted spelling of ADR-0008, and it needs no
- * escaping.
- *
- * ADR-0003: an alias of a draft record is `noindex`, exactly like the record it
- * redirects to.
- */
-export function citeRedirectHtml(target: string, noindex: boolean): string {
-	return (
-		'<!doctype html><html lang="en"><meta charset="utf-8">' +
-		'<title>Redirecting</title>' +
-		`<meta http-equiv="refresh" content="0;url=${target}">` +
-		`<link rel="canonical" href="${target}">` +
-		(noindex ? '<meta name="robots" content="noindex">' : '') +
-		`<p>Redirecting to <a href="${target}">the record</a>.`
-	);
-}
-
-/**
- * Write `dist/cite/{work}/{locator}/index.html` for every reference under the
- * preferred citation system of its work (ADR-0005, as amended by ADR-0008).
- *
- * These pages are output, not routes. Writing them here, after `astro build`,
- * costs a `writeFileSync` per alias and hides them from the Astro render
- * pipeline and from Pagefind. `/dump/` already works this way.
- *
- * A draft target is `noindex`. The rule matches `draftRecordIris` in
- * `src/lib/sitemap.ts`, which keeps the same pages out of the sitemap.
- *
- * Returns the number of pages written. `citeRootOverride` exists for the tests,
- * like `dataRootOverride` on `compileRegistry`.
- */
-export function writeCiteRedirects(
-	registry: CompiledRegistry,
-	citeRootOverride?: string,
-): number {
-	const preferredSystem = new Map(
-		registry.works.map((w) => [w.key, w.preferred_citation_system_key]),
-	);
-	const citeDir = citeRootOverride ?? join(distRoot, 'cite');
-	let written = 0;
-	for (const ref of registry.references) {
-		if (preferredSystem.get(ref.work_key) !== ref.citation_system_key) continue;
-		const dir = join(citeDir, ref.work_key, ref.locator);
-		mkdirSync(dir, { recursive: true });
-		writeFileSync(
-			join(dir, 'index.html'),
-			citeRedirectHtml(iriToLocal(ref.id), isDraft(ref.status)),
-		);
-		written++;
-	}
-	return written;
-}
-
 function writeDump(registry: CompiledRegistry, version: string): void {
 	const dumpDir = join(distRoot, 'dump');
 	mkdirSync(dumpDir, { recursive: true });
@@ -863,14 +794,13 @@ if (isCliEntry) {
 	const registry = compileRegistry();
 	const version = readPackageVersion();
 	writeDump(registry, version);
-	const redirects = writeCiteRedirects(registry);
 	const totalRecords =
 		registry.works.length +
 		registry.systems.length +
 		registry.references.length +
 		registry.mappings.length;
 	console.log(
-		`✓ compiled ${registry.systems.length} system(s), ${registry.works.length} work(s), ${registry.references.length} reference(s), ${registry.mappings.length} mapping(s); ${redirects} /cite/ redirect(s); ${totalRecords} records in dump`,
+		`✓ compiled ${registry.systems.length} system(s), ${registry.works.length} work(s), ${registry.references.length} reference(s), ${registry.mappings.length} mapping(s); ${totalRecords} records in dump`,
 	);
 	if (registry.warnings > 0) {
 		console.warn(

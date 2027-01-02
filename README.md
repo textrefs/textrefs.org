@@ -33,7 +33,7 @@ TextRefs is a non-profit infrastructure project that builds, maintains, and publ
 ## Quick links
 
 - **Site**: <https://textrefs.org>
-- **URL layout** (what `/id/`, `/reg/`, `/cite/`, `/api/` do): <https://textrefs.org/get-started/url-layout/>
+- **URL layout** (what `/id/`, `/reg/`, `/api/` do): <https://textrefs.org/get-started/url-layout/>
 - **Standard**: <https://textrefs.org/standard/>
 - **API documentation**: <https://textrefs.org/api/>
 - **Association** (mission, statutes, governance, expenses): <https://textrefs.org/association/>

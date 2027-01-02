@@ -1,4 +1,4 @@
-// What the sitemap advertises. Three rules keep a built page out of it.
+// What the sitemap advertises. Two rules keep a built page out of it.
 //
 // 1. ADR-0003 (as amended by ADR-0004): a draft record page is `noindex` and
 //    excluded from the sitemap. The first ships in the record template; this
@@ -7,12 +7,7 @@
 //    from record status rather than from a route prefix, so it narrows on its
 //    own as records are promoted to `active` — excluding `/id/` wholesale would
 //    keep hiding pages that had earned a place in the sitemap.
-// 2. A `/cite/` alias redirects to a canonical `/id/` URL. A redirect is not a
-//    destination, and a search engine treats one in a sitemap as an error, so
-//    an alias never earns a place whatever its record's status. This is a rule
-//    about the route, not about the record, which is why it does not contradict
-//    the reasoning above.
-// 3. A locale page with no source file of its own is a Starlight fallback: it
+// 2. A locale page with no source file of its own is a Starlight fallback: it
 //    carries `<html lang="de">` over an English body. Advertising it offers a
 //    crawler mislabelled duplicate content.
 import { readdirSync } from 'node:fs';
@@ -23,7 +18,6 @@ import {
 	loadReferences,
 	loadMappings,
 	iriToLocal,
-	workKeyOf,
 } from './registry.js';
 
 /**
@@ -80,7 +74,7 @@ export function buildSitemapExclusion(): (pathname: string) => boolean {
 
 	const draftWorkPrefixes = loadWorks()
 		.filter((work) => isDraft(work.status))
-		.map((work) => `/reg/work/${workKeyOf(work.id)}/`);
+		.map((work) => `/reg/work/${work.key}/`);
 
 	const translated = translatedPaths();
 	const isFallback = (pathname: string) =>
@@ -88,7 +82,6 @@ export function buildSitemapExclusion(): (pathname: string) => boolean {
 		!translated.has(pathname);
 
 	return (pathname) =>
-		pathname.startsWith('/cite/') ||
 		isFallback(pathname) ||
 		paths.has(pathname) ||
 		draftWorkPrefixes.some((prefix) => pathname.startsWith(prefix));

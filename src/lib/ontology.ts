@@ -80,7 +80,7 @@ export const ONTOLOGY_TERMS: OntologyTerm[] = [
 		kind: 'DatatypeProperty',
 		label: 'preferred citation-system key',
 		comment:
-			'The flat TextRefs key of the citation system a work uses for its bare citation aliases and default presentation.',
+			'The flat TextRefs key of the citation system a work uses for its default presentation.',
 		domain: [`${ONTOLOGY_NAMESPACE}Work`],
 		range: ['http://www.w3.org/2000/01/rdf-schema#Literal'],
 	},

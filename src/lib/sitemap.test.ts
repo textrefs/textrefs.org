@@ -32,12 +32,6 @@ test('paginated reference browsers follow their work', () => {
 	assert.equal(isExcluded('/reg/work/fixture.work/refs/1/'), false);
 });
 
-test('every cite alias is excluded, whatever its record status', () => {
-	// A `/cite/` page redirects to a canonical `/id/` URL, so it is never a
-	// destination — not even when the record it points at is active.
-	assert.equal(isExcluded('/cite/fixture.work/1/'), true);
-});
-
 test('a translated locale page is kept and a fallback is dropped', () => {
 	// `src/content/docs/de/association/` is the only translated section today.
 	assert.equal(isExcluded('/de/association/statutes/'), false);

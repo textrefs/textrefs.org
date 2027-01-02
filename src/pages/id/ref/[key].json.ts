@@ -1,6 +1,6 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { keyOf, loadReferences } from '../../../lib/registry.ts';
-import { referenceJson } from '../../../lib/reference-extras.ts';
+import { referenceJson } from '../../../lib/collection.ts';
 
 // `astro dev` only. A static build cannot name this file, so
 // `src/integrations/reference-json.ts` writes it.

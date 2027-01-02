@@ -1,19 +1,12 @@
-// Compiler coverage for the alias grammar and status dependency rules
-// introduced by ADR-0005, on top of ADR-0004's two-state lifecycle.
+// Compiler coverage for the preferred citation system and the status dependency
+// rules introduced by ADR-0005, on top of ADR-0004's two-state lifecycle.
 //
 // Each case builds a throwaway registry directory and compiles it, so the tests
 // exercise the real YAML → record path (source validation included) rather than
 // a hand-written CompiledRegistry.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-	mkdtempSync,
-	mkdirSync,
-	writeFileSync,
-	readFileSync,
-	readdirSync,
-	rmSync,
-} from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { v5 as uuidv5 } from 'uuid';
@@ -21,8 +14,6 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import {
 	compileRegistry,
-	citeRedirectHtml,
-	writeCiteRedirects,
 	dumpResources,
 	resourceBytes,
 	describeResource,
@@ -1086,91 +1077,4 @@ test('a JSONL body is one record per line', () => {
 			?.body,
 		'',
 	);
-});
-
-// `/cite/` redirects. The pages are written here rather than rendered by Astro
-// (see `writeCiteRedirects`), so `npm run build:fast` never exercises them and
-// these tests are the only cover the writer has.
-
-test('a redirect page carries the target, a title, a lang and nothing else', () => {
-	const html = citeRedirectHtml('/id/ref/w:s:1/', false);
-	assert.equal(
-		html,
-		'<!doctype html><html lang="en"><meta charset="utf-8">' +
-			'<title>Redirecting</title>' +
-			'<meta http-equiv="refresh" content="0;url=/id/ref/w:s:1/">' +
-			'<link rel="canonical" href="/id/ref/w:s:1/">' +
-			'<p>Redirecting to <a href="/id/ref/w:s:1/">the record</a>.',
-	);
-});
-
-test('only the alias of a draft record carries noindex', () => {
-	assert.ok(!citeRedirectHtml('/id/ref/w:s:1/', false).includes('noindex'));
-	assert.ok(
-		citeRedirectHtml('/id/ref/w:s:1/', true).includes(
-			'<meta name="robots" content="noindex">',
-		),
-	);
-});
-
-test('only a reference under the preferred system gets a /cite/ page', () => {
-	const reg = compileFixture(
-		workWithMappings(`
-additional_systems:
-  - citation_system: fallback-section
-    references:
-      - '5'
-      - '6'
-`),
-	);
-	const root = mkdtempSync(join(tmpdir(), 'textrefs-cite-'));
-	try {
-		assert.equal(writeCiteRedirects(reg, root), 1);
-		assert.deepEqual(readdirSync(join(root, 'test.work')), ['5']);
-		const page = readFileSync(
-			join(root, 'test.work', '5', 'index.html'),
-			'utf-8',
-		);
-		assert.ok(
-			page.includes('content="0;url=/id/ref/test.work:primary-section:5/"'),
-		);
-	} finally {
-		rmSync(root, { recursive: true, force: true });
-	}
-});
-
-test('a draft reference gets a noindex redirect, an active one does not', () => {
-	const draft = compileFixture({
-		systems: twoSystems,
-		works: {
-			'test.work': `${workHeader('draft')}
-citation_system: primary-section
-references:
-  - '5'
-`,
-		},
-	});
-	const active = compileFixture({
-		systems: twoSystems,
-		works: {
-			'test.work': `${workHeader()}
-citation_system: primary-section
-references:
-  - '5'
-`,
-		},
-	});
-
-	const pageFor = (reg: CompiledRegistry) => {
-		const root = mkdtempSync(join(tmpdir(), 'textrefs-cite-'));
-		try {
-			writeCiteRedirects(reg, root);
-			return readFileSync(join(root, 'test.work', '5', 'index.html'), 'utf-8');
-		} finally {
-			rmSync(root, { recursive: true, force: true });
-		}
-	};
-
-	assert.ok(pageFor(draft).includes('noindex'));
-	assert.ok(!pageFor(active).includes('noindex'));
 });

@@ -372,7 +372,7 @@ Multiple `references_range` entries on one work are concatenated. Combine them w
 
 ## Additional citation systems and reference_status
 
-The top-level `citation_system:` block is the work's **preferred** system. Its references also get the short `/cite/{work_key}/{locator}/` alias. It is also what `Work.preferred_citation_system_key` points at in the compiled record. A work MAY carry `additional_systems:` as well: a list of fallback blocks, each with its own `citation_system:`, `resolvers:`, `references:`, and `references_range:`, scoped exactly like the top-level block:
+The top-level `citation_system:` block is the work's **preferred** system. It is what `Work.preferred_citation_system_key` points at in the compiled record. A work MAY carry `additional_systems:` as well: a list of fallback blocks, each with its own `citation_system:`, `resolvers:`, `references:`, and `references_range:`, scoped exactly like the top-level block:
 
 ```yaml
 work:
@@ -476,6 +476,5 @@ The compiler is deterministic. Re-running `compile:data` against unchanged sourc
 - `/id/mapping/{uuid}/`: a MappingAssertion page. Plus `/id/mapping/{uuid}.json`.
 - `/reg/`: the human registry browser (filter works and citation systems, then browse paginated reference lists from work pages).
 - `/reg/work/{key}/profile.json`: the citation profiles of a work, which list every registered locator.
-- `/cite/{work_key}/{locator}/`: a short alias, only for a work's preferred citation system. It MAY be retargeted if that preference changes.
 
-A reader who types `https://textrefs.org/cite/plato.republic/514a` lands on the canonical reference page. See [URL layout](/get-started/url-layout/) for the full four-prefix model and alias-permanence rules.
+See [URL layout](/get-started/url-layout/) for how the prefixes fit together.

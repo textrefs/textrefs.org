@@ -176,8 +176,7 @@ export const WorkSource = z
 			superseded_by: z.string().min(1).optional(),
 			creators: z.array(CreatorSource).optional(),
 		}),
-		// The top-level block is the work's PREFERRED citation system: the one
-		// whose references also get the bare `/cite/{work}/{locator}` alias.
+		// The top-level block is the work's PREFERRED citation system.
 		...systemBlockFields,
 		mappings: z.array(MappingSource).optional(),
 		// Fallback systems. Each is reviewed on its own and defaults to `draft`

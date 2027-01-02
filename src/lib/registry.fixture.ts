@@ -4,7 +4,7 @@ const fixtureWorkIri = 'https://textrefs.org/id/work/fixture.work';
 const fixtureRefIri =
 	'https://textrefs.org/id/ref/fixture.work:fixture-section:1';
 // Same locator (`1`) under a second, non-preferred citation system — the case
-// ADR-0005 exists for. Distinct identity, distinct IRI, no bare alias.
+// ADR-0005 exists for. Distinct identity, distinct IRI.
 const fixtureAltRefIri =
 	'https://textrefs.org/id/ref/fixture.work:fixture-alternate:1';
 // A retired reference, superseded by the active one. Specification §12 keeps

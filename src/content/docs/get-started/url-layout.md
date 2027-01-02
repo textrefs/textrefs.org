@@ -1,24 +1,23 @@
 ---
 title: URL layout
-description: How /id/, /reg/, /cite/, and /api/ fit together on textrefs.org.
+description: How /id/, /reg/, and /api/ fit together on textrefs.org.
 sidebar:
   order: 8
 ---
 
-TextRefs uses four URL prefixes, each with one job. Together they make every registry record citeable, browsable, machine-readable, and short-linkable.
+TextRefs uses three URL prefixes, each with one job. Together they make every registry record citeable, browsable, and machine-readable.
 
-| Prefix   | Role           | What lives there                                                                                                                                                                                                                                                        |
-| -------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/id/`   | **Identifier** | The canonical URL of every record, persistent once the record is `active`. Each record is published twice: `/id/.../` (HTML) and a sibling `/id/....json` (JSON-LD).                                                                                                    |
-| `/reg/`  | **Browse**     | The human registry browser: filter works and citation systems, then browse paginated reference lists from work pages. Links into `/id/`. Also serves two JSON-LD collections and one citation profile document for each work, so a client can see which passages exist. |
-| `/cite/` | **Cite**       | Short, memorable URLs (`/cite/{work}/{locator}`) that redirect to the canonical `/id/` URL under the work's preferred citation system. Convenience only. Aliases MAY be retargeted. An `active` `/id/` URL is permanent.                                                |
-| `/api/`  | **API docs**   | The OpenAPI document that describes the `/id/` URL contract, plus the JSON-LD `@context` at `/contexts/`.                                                                                                                                                               |
+| Prefix  | Role           | What lives there                                                                                                                                                                                                                                                        |
+| ------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/id/`  | **Identifier** | The canonical URL of every record, persistent once the record is `active`. Each record is published twice: `/id/.../` (HTML) and a sibling `/id/....json` (JSON-LD).                                                                                                    |
+| `/reg/` | **Browse**     | The human registry browser: filter works and citation systems, then browse paginated reference lists from work pages. Links into `/id/`. Also serves two JSON-LD collections and one citation profile document for each work, so a client can see which passages exist. |
+| `/api/` | **API docs**   | The OpenAPI document that describes the `/id/` URL contract, plus the JSON-LD `@context` at `/contexts/`.                                                                                                                                                               |
 
 In one line:
 
-> **`/id/` is the registry. `/reg/` browses it. `/cite/` shortcuts to it. `/api/` documents it.**
+> **`/id/` is the registry. `/reg/` browses it. `/api/` documents it.**
 
-## One record, four URLs
+## One record, three URLs
 
 Plato's _Republic_ 514a — the Stephanus passage where Socrates begins the Allegory of the Cave — is one canonical reference. Here is what each prefix gives you for it:
 
@@ -27,8 +26,6 @@ Plato's _Republic_ 514a — the Stephanus passage where Socrates begins the Alle
   - `https://textrefs.org/id/ref/plato.republic:stephanus:514a.json` (JSON-LD for machines)
 - **Browseable index** — the registry's human entry point, where readers find works, citation systems, and (via the work page) every reference:
   - `https://textrefs.org/reg/`
-- **Short alias** — a memorable, hand-typeable shortcut that redirects to the canonical URL. It exists only for the work's preferred citation system, here Stephanus:
-  - `https://textrefs.org/cite/plato.republic/514a`
 - **Machine contract** — the OpenAPI that describes how `/id/` behaves, so a client knows it can append `.json` to any canonical URL:
   - `https://textrefs.org/api/`
 
@@ -128,21 +125,20 @@ Obey these rules when you read a profile:
 - Expand each entry of `runs`. The run `{ "prefix": "1.", "from": 1, "to": 3 }` stands for `1.1`, `1.2` and `1.3`.
 - Add the entries of `locators`. Together they are all registered passages.
 - Read the status of a passage from `exceptions`. If it has no entry there, the status of the profile applies.
-- Read `preferred_citation_system_key` only for the `/cite/{work_key}/{locator}` alias. It does not change identity.
+- Read `preferred_citation_system_key` as the default for presentation. It does not change identity.
 
 The [specification](/standard/specification/#citation-profiles) defines the document. The largest profile is about 130 KB. Read `/dump/references.jsonl.gz` if you need the resolver targets of many passages.
 
 :::note[Identifiers from v0.1.0]
-Release v0.1.0 used UUIDs in `/id/ref/` URLs. They do not resolve from v0.2.0 onward. To translate one, find it in the `references.jsonl.gz` file of the [v0.1.0 release](https://github.com/textrefs/textrefs.org/releases/tag/v0.1.0). Apply the key table of [ADR-0008](https://github.com/textrefs/textrefs.org/tree/main/decisions) to the work and system keys.
+Release v0.1.0 used UUIDs in `/id/ref/` URLs, and it had short `/cite/` links. Neither resolves from v0.2.0 onward. To translate a UUID, find it in the `references.jsonl.gz` file of the [v0.1.0 release](https://github.com/textrefs/textrefs.org/releases/tag/v0.1.0). Apply the key table of [ADR-0008](https://github.com/textrefs/textrefs.org/tree/main/decisions) to the work and system keys.
 :::
 
-## Why four prefixes, not one
+## Why three prefixes, not one
 
-Persistent-identifier systems separate concerns. DOI and ORCID each have a canonical resolver URL that _is_ the API. Their documentation lives at a stable but distinct path. W3ID and PURL add short-alias redirects on top. TextRefs follows the same pattern:
+Persistent-identifier systems separate concerns. DOI and ORCID each have a canonical resolver URL that _is_ the API. Their documentation lives at a stable but distinct path. TextRefs follows the same pattern:
 
-- The identifier (`/id/`) is the contract. It must be stable across editions, providers, and resolver implementations, and persistent once the record is `active`.
+- The identifier (`/id/`) is the contract. It must be stable across editions, providers, and resolver implementations, and persistent once the record is `active`. It is never retargeted to a different record.
 - The browser (`/reg/`) is the discovery surface. It can change shape and add features, and citations do not break.
-- The alias (`/cite/`) is convenience. Short URLs resolve back to the canonical identifier via `<link rel="canonical">`. An alias exists only for a work's preferred citation system, and it MAY be retargeted if that preference changes. `/id/` is never retargeted.
 - The docs (`/api/`) describe the contract for anyone who integrates against `/id/`.
 
-If you only remember one thing: **cite the `/id/` URL, browse from `/reg/`, share the `/cite/` shortcut, and read `/api/` to integrate.**
+If you only remember one thing: **cite the `/id/` URL, browse from `/reg/`, and read `/api/` to integrate.**

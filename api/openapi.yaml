@@ -421,8 +421,7 @@ components:
                 - $ref: '#/components/schemas/FlatKey'
               description:
                 Key of the CitationSystem this work is cited under by default.
-                Governs the bare /cite/{work_key}/{locator} alias and default
-                presentation only; it is identity-neutral and never affects how
+                Governs default presentation only; it is identity-neutral and never affects how
                 a canonical reference validates or resolves.
             creators:
               type: array
@@ -599,8 +598,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/FlatKey'
           description:
-            The system that the `/cite/{work_key}/{locator}` alias uses
-            (ADR-0005). A default for presentation, never an identity claim.
+            The default system for presentation (ADR-0005). Never an identity
+            claim.
         profiles:
           type: object
           description:

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRefIri, parseRefKey, refIri } from './iri.js';
+import { parseRefKey, refIri } from './iri.js';
 import {
 	buildReference,
 	compressLocators,
@@ -16,7 +16,7 @@ import { fixtureRegistry } from '../src/lib/registry.fixture.js';
 test('a reference IRI joins the tuple, and the first two colons split it', () => {
 	const iri = refIri('quran', 'quran-sura-verse', '2:255');
 	assert.equal(iri, 'https://textrefs.org/id/ref/quran:quran-sura-verse:2:255');
-	assert.deepEqual(parseRefIri(iri), {
+	assert.deepEqual(parseRefKey(iri.split('/').pop()!), {
 		work: 'quran',
 		system: 'quran-sura-verse',
 		locator: '2:255',
@@ -38,7 +38,6 @@ test('a malformed key is rejected, never corrected', () => {
 	]) {
 		assert.equal(parseRefKey(key), null, key);
 	}
-	assert.equal(parseRefIri('https://textrefs.org/id/work/quran'), null);
 });
 
 // --- Profiles (ADR-0009) ---------------------------------------------------

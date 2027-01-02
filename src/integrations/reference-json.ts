@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import type { CanonicalReference } from '../../standard/schema/index.js';
-import { referenceJson } from '../lib/reference-extras.js';
+import { referenceJson } from '../lib/collection.js';
 import { keyOf, loadReferences } from '../lib/registry.js';
 
 export function writeReferenceJson(

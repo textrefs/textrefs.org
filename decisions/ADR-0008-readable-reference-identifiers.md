@@ -45,13 +45,13 @@ https://textrefs.org/id/ref/plato.republic:stephanus:514a
 
 This decision amends ADR-0005.
 
-- `/cite/{work}/{locator}` stays. It resolves under the preferred citation system only, and it can be retargeted.
-- The qualified form `/cite/{work}/{system}/{locator}` ends. The identifier now carries the same information.
+- All `/cite/` links end. The identifier is now readable, so a second address has no purpose.
+- `preferred_citation_system_key` stays. It sets the default presentation and the order of results in `/find/`.
 - The published alias tables end: `/dump/aliases.json.gz` and `/reg/work/{key}/aliases.json`. External identifiers stay in `/dump/mappings.jsonl`.
 
 ### Compatibility
 
-- v0.2.0 is not compatible with v0.1.0. The old UUID URLs and the qualified `/cite/` links return `404`.
+- v0.2.0 is not compatible with v0.1.0. The old UUID URLs and all `/cite/` links return `404`.
 - The v0.1.0 file `references.jsonl.gz` is the permanent table from each UUID to its work, system and locator.
 - The JSON Schema at `/schemas/v1/` changes in place. During 0.x, a minor release can change it.
 - `MappingAssertion` records keep their UUIDs.
@@ -77,11 +77,13 @@ Use this table to translate a v0.1.0 tuple before you build the new identifier.
 
 - The identifier shows the passage.
 - Three strings and two colons replace the UUIDv5 rules.
+- Each reference has one address. No link can change its target.
 - One reference can be checked and built on request, without a stored list.
 
 ### Negative / trade-offs
 
 - All reference identifiers change.
+- A reader must name the citation system in each link. The `/cite/` links did not need it.
 - The identifier is longer: the median is 53 characters, not 36.
 - A change of a work key or a system key changes the identifier, as it did before.
 - A locator outside ASCII needs a documented ASCII spelling in its citation system.

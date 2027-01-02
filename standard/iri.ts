@@ -58,12 +58,6 @@ export function parseRefKey(
 	return { work: m[1], system: m[2], locator: m[3] };
 }
 
-/** The inverse of `refIri`, or `null` for anything else. */
-export function parseRefIri(iri: string): ReturnType<typeof parseRefKey> {
-	const prefix = `${BASE}/id/ref/`;
-	return iri.startsWith(prefix) ? parseRefKey(iri.slice(prefix.length)) : null;
-}
-
 /** `https://textrefs.org/id/mapping/{uuid}` */
 export function mappingIri(uuid: string): string {
 	return `${BASE}/id/mapping/${uuid}`;
@@ -73,9 +67,7 @@ export function mappingIri(uuid: string): string {
  * The site path a record IRI is served at, or the IRI itself when it names no
  * record — `https://textrefs.org/id/mapping/{uuid}` → `/id/mapping/{uuid}/`.
  *
- * The inverse of the four builders above, so it lives with them. It also has to
- * live outside `src/lib/`: `scripts/compile.ts` writes the `/cite/` redirects
- * and needs the target path, while `src/lib/registry.ts` imports the compiler.
+ * The inverse of the four builders above, so it lives with them.
  */
 export function iriToLocal(iri: string): string {
 	const m = iri.match(

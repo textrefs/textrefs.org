@@ -7,7 +7,7 @@
 
 ## Context and problem statement
 
-GitHub Pages limits the site to 1 GB. Release v0.1.0 takes 961 MB, with four files for each reference. ADR-0008 removes the qualified alias pages, so the same registry now takes 870 MB, with three files for each reference. There is space for about 35,000 more references. Each new work still uses part of that space.
+GitHub Pages limits the site to 1 GB. Release v0.1.0 takes 961 MB, with four files for each reference. ADR-0008 removes the alias pages, so the same registry now takes 769 MB, with two files for each reference. There is space for about 70,000 more references. Each new work still uses part of that space.
 
 ADR-0008 and ADR-0009 make one reference computable from a small profile. A server can therefore build a reference page when a client asks for it.
 
@@ -28,12 +28,11 @@ ADR-0008 and ADR-0009 make one reference computable from a small profile. A serv
 
 We propose **Option 3**. The same source must also build and run with `@astrojs/node`, so Option 4 stays available.
 
-- `/id/ref/*` and `/cite/*` run on request. All other pages stay static.
+- `/id/ref/*` runs on request. All other pages stay static.
 - A valid URL with an encoded colon (`%3A`) redirects to the literal colon.
-- `/cite/{work}/{locator}` returns `302` with `Cache-Control: no-store`, because its target can change.
 - An unknown or malformed reference returns `404`.
 
-Accept this ADR only after a feasibility test. The test measures CPU time, peak memory and latency for HTML, JSON-LD, aliases and invalid locators. These budgets apply to each request class at the 95th percentile:
+Accept this ADR only after a feasibility test. The test measures CPU time, peak memory and latency for HTML, JSON-LD and invalid locators. These budgets apply to each request class at the 95th percentile:
 
 | Measure       | Budget | Reason                                         |
 | ------------- | ------ | ---------------------------------------------- |

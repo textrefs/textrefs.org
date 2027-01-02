@@ -55,9 +55,8 @@ Random or sequential identifiers survive key changes but need a stored assignmen
 - Require the citation system's locator pattern as well. Reject noncanonical input without silent corrections.
 - Serve HTML at the canonical IRI or redirect it to its trailing-slash HTML page. Serve JSON-LD at the sibling `.json` URL.
 - Redirect encoded colons (`%3A` or `%3a`) to literal colons on valid reference URLs. Preserve the representation and all locator colons.
-- Keep `/cite/{work}/{locator}` for the preferred system only. Return `302` with `Cache-Control: no-store` because the preferred system can change.
-- Return `404` if the preferred system lacks the locator. Never select a fallback system for a bare alias.
-- Return `404` for old UUID reference URLs and qualified `/cite/{work}/{system}/{locator}` links from v0.2.0 onward.
+- Remove `/cite/`. The readable identifier replaces the short links.
+- Return `404` for old UUID reference URLs and all `/cite/` links from v0.2.0 onward.
 - Keep UUIDs for the 130 `MappingAssertion` records. Their targets use full IRIs.
 
 ### Review of the 19 system keys
@@ -144,7 +143,7 @@ Keep the pages static during this package.
 - Extract pure functions from `scripts/compile.ts` into `standard/resolve.ts`. Include range expansion, locator validation, variable derivation, resolver substitution, resolver entries and record construction. Keep file access and Zod outside this module. Share lookup logic across the compiler, routes and `/find/`.
 - Add `refIri(work, system, locator)` and its inverse to `standard/iri.ts`.
 - Update `standard/schema/canonical-reference.ts` and add `standard/schema/citation-profile.ts`. Update the JSON-LD context, generated JSON Schema and `api/openapi.yaml`.
-- Rename the reference routes from `[uuid]*` to `[key]*`. Update `find.ts`, `/find/`, `reference-page.ts`, `reference-extras.ts` and `cite-dev.ts` together.
+- Rename the reference routes from `[uuid]*` to `[key]*`. Update `find.ts`, `/find/` and `reference-page.ts` together. Remove `writeCiteRedirects`, `citeRedirectHtml` and `cite-dev.ts`.
 - Replace `/reg/work/{key}/aliases.json` with the profile document for #91. Remove `src/lib/alias-index.ts` after migrating its consumers and tests. Remove `/dump/aliases.json.gz`. The external identifiers remain in `mappings.jsonl`.
 - Update specification §§5, 8, 11 and 14. Update `identifier-syntax.md`, `versioning.md`, `system-profiles.md`, `url-layout.md`, `how-it-works.md`, `authoring.md` and both roadmaps.
 - Request approval to close #42 because the reference UUID generator becomes obsolete.
@@ -164,17 +163,17 @@ Registry CI uses the parent repository's `staging` validator. A change to either
 
 #### Feasibility test
 
-Before implementation, test colon handling, `.json` routing and Starlight compatibility. Measure cold and warm requests for HTML, JSON-LD, aliases and invalid locators. Include the Digest and a work with long runs.
+Before implementation, test colon handling, `.json` routing and Starlight compatibility. Measure cold and warm requests for HTML, JSON-LD and invalid locators. Include the Digest and a work with long runs.
 
 Record CPU time, peak memory and end-to-end latency separately. Report the median, 95th percentile and maximum for each request class. Use 10 ms CPU per request as the initial free-plan budget. Check the current plan limits and cache accounting before the test. Record memory and latency thresholds in ADR-0010 before the test. Require all request classes to meet the agreed budgets before deployment.
 
 #### Implementation and deployment
 
 1. Update Astro to 7.5 or later. Add `@astrojs/cloudflare`.
-2. Set `prerender = false` on `src/pages/id/ref/[key]*`. Keep the reference template and `RecordPage.astro`. Add the on-request `/cite/` route.
+2. Set `prerender = false` on `src/pages/id/ref/[key]*`. Keep the reference template and `RecordPage.astro`.
 3. Generate an internal registry with indexed profiles and resolver templates. Keep YAML processing in the compiler.
 4. Apply the route rules from decision 1. Return `application/ld+json` for JSON-LD. Define cache headers for records and errors.
-5. Delete `writeCiteRedirects`, `citeRedirectHtml` and `src/integrations/cite-dev.ts`. Update `sitemap.ts`. Keep other pages static.
+5. Delete `src/integrations/reference-json.ts`. Keep other pages static.
 6. Replace `pages.yml` with the Cloudflare workflow. Keep the previous GitHub Pages deployment available for rollback.
 7. After deployment approval, test the preview address. Obtain approval before the DNS change. Confirm the new site before retiring the rollback option.
 
@@ -211,10 +210,10 @@ This plan excludes databases, hash fragments, a 404-page application, lookup sha
 1. After package 2, compare all 242,283 records with the v0.1.0 `references.jsonl.gz`. Allow only identifier changes and approved system key changes.
 2. Expand the public profiles offline. Compare exact locator sets per work and system after key migration. Check direct lookup against each expanded set.
 3. Run the same comparison over HTTP in the local Workers runtime. Check HTML identity, resolver links and JSON-LD for every reference.
-4. Preserve the multi-system fixture in `src/lib/find.test.ts`. Require two distinct identities for locator `1`. Show both in `/find/`, with the preferred system first. Switch the preference and verify the uncached bare redirect changes target.
+4. Preserve the multi-system fixture in `src/lib/find.test.ts`. Require two distinct identities for locator `1`. Show both in `/find/`, with the preferred system first.
 5. Test unknown works, unknown systems, malformed keys, retired URL forms and missing points. Require `404` for both invalid `999z` and valid but absent `999a` under `plato.republic:stephanus`. Check encoded colons in HTML and JSON-LD URLs.
 6. Test run boundaries, numeric prefixes, overlapping runs, exclusions, explicit resolver overrides and status exceptions. Verify that retired points still resolve.
 7. Run `npm run verify` and `npm run validate:data`. Check the baseline target of about 1,200 static files and about 100 MB or less.
-8. Check a reference page without JavaScript, a Zotero save, `/find/` and a bare `/cite/` link manually.
+8. Check a reference page without JavaScript, a Zotero save and `/find/` manually.
 9. Add Faust in a scale test. Expect about 20 additional static files for 12,111 references. Measure the change in list and dump sizes separately.
 10. Build the same source with `@astrojs/node`. Repeat the HTTP contract tests.

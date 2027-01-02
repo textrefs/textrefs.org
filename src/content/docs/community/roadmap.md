@@ -31,7 +31,7 @@ Status legend: done · in progress · planned · blocked.
 
 - done: Publish the Standard draft v0.1.0 as the first citable baseline (release `v0.1.0`).
 - done: Serve the generated JSON Schema at `/schemas/v1/textrefs.schema.json`, the path the specification names. The document is generated from the Zod schemas on every build.
-- in progress: Release `v0.2.0`. It has readable reference identifiers ([ADR-0008](https://github.com/textrefs/textrefs.org/tree/main/decisions)) and one citation profile document per work (ADR-0009). It is not compatible with `v0.1.0`.
+- in progress: Release `v0.2.0`. It has readable reference identifiers ([ADR-0008](https://github.com/textrefs/textrefs.org/tree/main/decisions)) and one citation profile document per work (ADR-0009). It removes the `/cite/` short links. It is not compatible with `v0.1.0`.
 - planned: Rename the three shared citation system keys in the registry, as ADR-0008 lists them.
 - planned: Serve individual references on request instead of as static files (ADR-0010).
 - planned: Add `Accept-Language` / `edition`-based 303 redirect on `/id/ref/{key}` to a matching `resolver_targets` entry.

@@ -38,7 +38,6 @@ See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for the full branching model and the 
 - `src/content/docs/de/` — German mirror (see Localization)
 - `src/pages/id/{work,system,ref,mapping}/` — canonical record pages; a reference is `/id/ref/{work}:{system}:{locator}` (`/id/.../` HTML and `.json` JSON-LD siblings)
 - `src/pages/reg/` — registry browser (index + paginated reference lists), the registry-wide JSON-LD collections, and the per-work citation profiles (`/reg/work/{key}/profile.json`); does not host individual records
-- `/cite/` — short-alias redirects (`/cite/{work}/{locator}` for a work's preferred citation system, retargetable if that preference changes) → canonical `/id/` URL; written by `scripts/compile.ts`, not an Astro route
 - `src/styles/brand.css` — brand tokens
 - `public/{logo.svg,favicon.svg,fonts/}` — brand assets
 - `data/` — git submodule pointing at [`textrefs/registry`](https://github.com/textrefs/registry); hand-authored YAML lives there. See [`data/AGENTS.md`](./data/AGENTS.md) for authoring rules and [`CONTRIBUTING.md`](./CONTRIBUTING.md) for the submodule workflow.
