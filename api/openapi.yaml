@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   summary: HTTP contract for the canonical `/id/` namespace on textrefs.org.
   description: |
-    Every TextRefs record is served at two static URLs:
+    Every TextRefs record is served at two stable URLs:
 
     - `/id/{type}/{key}/` — HTML for browsers.
     - `/id/{type}/{key}.json` — JSON-LD for machines.
